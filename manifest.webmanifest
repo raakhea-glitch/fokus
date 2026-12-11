@@ -19,6 +19,7 @@
   ],
   "shortcuts": [
     { "name": "Catat pengeluaran", "short_name": "Pengeluaran", "url": "./?tab=money", "description": "Langsung ke tab uang" },
+    { "name": "Lihat analitik", "short_name": "Analitik", "url": "./?tab=stats", "description": "Pola uang bulan ini" },
     { "name": "Hari ini", "short_name": "Hari ini", "url": "./?tab=today" }
   ]
 }

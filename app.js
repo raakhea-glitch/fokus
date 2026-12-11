@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -17,7 +17,7 @@
     { title: 'Minum obat', icon: 'pill' },
     { title: 'Rapikan 5 menit', icon: 'sparkle' }
   ];
-  const CATS = ['Makan', 'Transport', 'Jajan', 'Belanja', 'Tagihan', 'Lain'];
+  const CATS = ['Makan', 'Transport', 'Jajan', 'Belanja', 'Tagihan', 'Tabungan', 'Lain'];
 
   const pad2 = n => String(n).padStart(2, '0');
   const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -111,8 +111,52 @@
     const safe = Math.max(0, ((Number(f.balance) || 0) - billsDue - savedOwed) / left);
     const spentToday = f.tx.filter(t => t.date === tk && t.type === 'out' && t.cat !== 'Tabungan').reduce((a, t) => a + (Number(t.amount) || 0), 0);
     const inMonth = f.tx.filter(t => String(t.date).startsWith(mk) && t.type === 'in').reduce((a, t) => a + (Number(t.amount) || 0), 0);
-    const outMonth = f.tx.filter(t => String(t.date).startsWith(mk) && t.type === 'out').reduce((a, t) => a + (Number(t.amount) || 0), 0);
+    const outMonth = f.tx.filter(t => String(t.date).startsWith(mk) && t.type === 'out' && t.cat !== 'Tabungan').reduce((a, t) => a + (Number(t.amount) || 0), 0);
     return { safe, left, billsDue, savedOwed, spentToday, leftToday: safe - spentToday, inMonth, outMonth, mk, tk, billsOpen, saved };
+  }
+
+  function analytics() {
+    const f = state.finance;
+    const now = new Date();
+    const mk = monthKey(now);
+    const pmk = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const sum = arr => arr.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+    const spend = f.tx.filter(t => t.type === 'out' && t.cat !== 'Tabungan');
+    const spendMonth = spend.filter(t => String(t.date).startsWith(mk));
+    const monthSpend = sum(spendMonth);
+    const prevSpend = sum(spend.filter(t => String(t.date).startsWith(pmk)));
+    const monthIn = sum(f.tx.filter(t => t.type === 'in' && String(t.date).startsWith(mk)));
+    const savedMonth = sum(f.tx.filter(t => t.type === 'out' && t.cat === 'Tabungan' && String(t.date).startsWith(mk)));
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = addDays(now, -i);
+      const k = dateKey(d);
+      days.push({ k, d, amount: sum(spend.filter(t => t.date === k)) });
+    }
+    const maxDay = Math.max(1, ...days.map(d => d.amount));
+    const total14 = sum(days.map(d => ({ amount: d.amount })));
+    const cats = {};
+    spendMonth.forEach(t => { cats[t.cat] = (cats[t.cat] || 0) + (Number(t.amount) || 0); });
+    const catList = Object.entries(cats)
+      .map(([name, amount]) => ({ name, amount, pct: monthSpend ? amount / monthSpend : 0 }))
+      .sort((a, b) => b.amount - a.amount);
+    const target = Number(f.savingsTarget) || 0;
+    const savingsPct = target > 0 ? Math.min(1, savedMonth / target) : null;
+    const avgDay = monthSpend / Math.max(1, now.getDate());
+    const loggedDays = new Set(spendMonth.map(t => t.date)).size;
+    const net = monthIn - monthSpend - savedMonth;
+    const insight = buildInsight({ hasAny: f.tx.length > 0, monthSpend, top: catList[0] || null, avgDay, savedMonth, savingsPct });
+    return { monthSpend, prevSpend, monthIn, savedMonth, days, maxDay, total14, catList, avgDay, loggedDays, net, savingsPct, target, insight, count: spendMonth.length };
+  }
+
+  function buildInsight(a) {
+    if (!a.hasAny) return 'Belum ada catatan. Mulai dari satu pengeluaran, nanti polanya muncul di sini.';
+    if (!a.monthSpend && !a.savedMonth) return 'Bulan ini belum ada pengeluaran. Struknya masih bersih.';
+    const bits = [];
+    if (a.top) bits.push(`${a.top.name} paling banyak bulan ini: ${Math.round(a.top.pct * 100)}% dari pengeluaran.`);
+    if (a.avgDay >= 1) bits.push(`Rata-rata ${money(a.avgDay)} per hari.`);
+    if (a.savingsPct !== null && a.savedMonth > 0) bits.push(`Tabungan sudah ${Math.round(a.savingsPct * 100)}% dari target.`);
+    return bits.slice(0, 2).join(' ');
   }
 
   function effectiveDark() {
@@ -248,6 +292,21 @@
 
   /* ---------------- money ---------------- */
 
+  function txRow(t, withDate = false) {
+    const day = new Date(t.date + 'T00:00:00');
+    const when = withDate
+      ? `${esc(shortDate(day))}<span>${esc(t.time || '--:--')}</span>`
+      : esc(t.time || '--:--');
+    return `<li>
+      <button class="tx-row" data-act="open-tx" data-id="${t.id}" aria-label="Ubah ${esc(t.cat)} ${money(t.amount)}${withDate ? ', ' + esc(shortDate(day)) : ''}">
+        <span class="tx-time${withDate ? ' wide' : ''}">${when}</span>
+        <span class="tx-cat"><b>${esc(t.cat)}</b>${t.note ? `<span>${esc(t.note)}</span>` : ''}</span>
+        <span class="tx-amt ${t.type === 'in' ? 'in' : 'out'}">${t.type === 'in' ? '+' : '-'}${money(t.amount)}</span>
+        <svg class="ico xs tx-edit" aria-hidden="true"><use href="#i-edit"></use></svg>
+      </button>
+    </li>`;
+  }
+
   function renderMoney() {
     const m = moneyStats();
     const f = state.finance;
@@ -277,6 +336,7 @@
         <div class="dashed"></div>
         <div class="receipt-line"><span class="k">Masuk bulan ini</span><span class="v">${money(m.inMonth)}</span></div>
         <div class="receipt-line"><span class="k">Keluar bulan ini</span><span class="v">${money(m.outMonth)}</span></div>
+        ${m.saved > 0 ? `<div class="receipt-line"><span class="k">Disisihkan bulan ini</span><span class="v">${money(m.saved)}</span></div>` : ''}
         ${m.billsDue > 0 ? `<div class="receipt-line"><span class="k">Tagihan belum dibayar</span><span class="v">${money(m.billsDue)}</span></div>` : ''}
         ${m.savedOwed > 0 ? `<div class="receipt-line"><span class="k">Tabungan belum disisihkan</span><span class="v">${money(m.savedOwed)}</span></div>` : ''}
       </section>
@@ -295,15 +355,13 @@
       <section class="section">
         <div class="section-head">
           <h2 class="block-title">Hari ini</h2>
-          <button class="text-btn" data-act="money-setup">Atur uang</button>
+          <div class="head-actions">
+            <button class="text-btn" data-act="open-history">Riwayat</button>
+            <button class="text-btn" data-act="money-setup">Atur uang</button>
+          </div>
         </div>
         ${txToday.length
-          ? `<ul class="day-list">${txToday.map(t => `
-              <li>
-                <span class="tx-time">${esc(t.time || '--:--')}</span>
-                <span class="tx-cat"><b>${esc(t.cat)}</b>${t.note ? `<span>${esc(t.note)}</span>` : ''}</span>
-                <span class="tx-amt ${t.type === 'in' ? 'in' : 'out'}">${t.type === 'in' ? '+' : '-'}${money(t.amount)}</span>
-              </li>`).join('')}</ul>`
+          ? `<ul class="day-list">${txToday.map(t => txRow(t)).join('')}</ul>`
           : `<p class="small muted">Belum ada catatan hari ini. Kalau ada yang keluar, catat sekarang — 5 detik.</p>`}
       </section>
 
@@ -319,6 +377,132 @@
     `;
   }
 
+  /* ---------------- analytics ---------------- */
+
+  function renderStats() {
+    const a = analytics();
+    const f = state.finance;
+    if (!f.tx.length && !f.balance) {
+      return `<div class="note" style="margin:20px 0 16px">
+        <strong>Belum ada pola.</strong>
+        Analitik muncul setelah ada beberapa catatan uang. Mulai dari satu pengeluaran hari ini.
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn sm primary" data-act="add-expense">Catat keluar</button>
+          <button class="btn sm ghost" data-act="money-setup">Atur uang</button>
+        </div>
+      </div>`;
+    }
+
+    const now = new Date();
+    const tk = dateKey(now);
+    const todayAmt = a.days.find(d => d.k === tk)?.amount || 0;
+    const maxCat = a.catList[0]?.amount || 1;
+    const flowMax = Math.max(a.monthIn, a.monthSpend, a.savedMonth, 1);
+    const monthLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const compare = a.prevSpend > 0
+      ? `Bulan lalu ${money(a.prevSpend)}.`
+      : 'Belum ada data bulan lalu untuk dibandingkan.';
+    const segs = 14;
+    const savedOn = a.savingsPct === null ? 0 : Math.round(a.savingsPct * segs);
+
+    const bars = a.days.map(d => {
+      const h = d.amount ? Math.max(5, Math.round(d.amount / a.maxDay * 100)) : 2;
+      return `<div class="bar-col${d.k === tk ? ' today' : ''}" title="${esc(shortDate(d.d))}: ${money(d.amount)}"><i style="height:${h}%"></i></div>`;
+    }).join('');
+
+    const barLabels = a.days.map(d => `<span class="${d.k === tk ? 'today' : ''}">${d.d.getDate()}</span>`).join('');
+
+    const cats = a.catList.length
+      ? a.catList.slice(0, 6).map((c, i) => `
+          <div class="cat-item${i === 0 ? ' top' : ''}">
+            <div class="cat-top">
+              <b>${esc(c.name)}</b>
+              <span><span class="cat-pct">${Math.round(c.pct * 100)}%</span><span class="mono">${money(c.amount)}</span></span>
+            </div>
+            <div class="cat-track"><i style="width:${Math.max(2, Math.round(c.amount / maxCat * 100))}%"></i></div>
+          </div>`).join('')
+      : `<p class="small muted" style="margin:0">Belum ada pengeluaran bulan ini.</p>`;
+
+    return `
+      <section class="receipt" aria-label="Ringkasan analitik bulan ini">
+        <div class="receipt-head"><span>Laporan bulan ini</span><span>${esc(monthLabel)}</span></div>
+        <p class="receipt-label">Keluar bulan ini</p>
+        <p class="receipt-total"><span class="cur">Rp</span>${numFmt.format(Math.round(a.monthSpend))}</p>
+        <p class="receipt-sub">${esc(compare)}</p>
+        <div class="dashed"></div>
+        <div class="receipt-line"><span class="k">Rata-rata per hari</span><span class="v">${money(a.avgDay)}</span></div>
+        <div class="receipt-line"><span class="k">Hari ada catatan</span><span class="v">${a.loggedDays} hari</span></div>
+        <div class="receipt-line"><span class="k">Catatan keluar</span><span class="v">${a.count}</span></div>
+      </section>
+
+      <section class="stats-card">
+        <div class="stats-head">
+          <h2>14 hari terakhir</h2>
+          <span class="mono small muted">${money(a.total14)}</span>
+        </div>
+        <div class="bars" role="img" aria-label="Grafik pengeluaran 14 hari terakhir">${bars}</div>
+        <div class="bar-labels" aria-hidden="true">${barLabels}</div>
+        <p class="hint">Hari ini ${money(todayAmt)} · hari tertinggi ${money(a.maxDay)}</p>
+      </section>
+
+      <section class="stats-card">
+        <div class="stats-head">
+          <h2>Ke mana uang pergi</h2>
+          <span class="mono small muted">${a.monthSpend ? Math.round((a.catList[0]?.pct || 0) * 100) + '% teratas' : 'kosong'}</span>
+        </div>
+        ${cats}
+      </section>
+
+      <section class="stats-card">
+        <div class="stats-head">
+          <h2>Masuk &amp; keluar</h2>
+          <span class="mono small muted">bulan ini</span>
+        </div>
+        <div class="flow">
+          <div class="flow-row">
+            <span class="flow-k">Masuk</span>
+            <div class="flow-track"><i class="in" style="width:${Math.max(2, Math.round(a.monthIn / flowMax * 100))}%"></i></div>
+            <span class="flow-v mono">${money(a.monthIn)}</span>
+          </div>
+          <div class="flow-row">
+            <span class="flow-k">Keluar</span>
+            <div class="flow-track"><i class="out" style="width:${Math.max(2, Math.round(a.monthSpend / flowMax * 100))}%"></i></div>
+            <span class="flow-v mono">${money(a.monthSpend)}</span>
+          </div>
+          ${a.savedMonth > 0 ? `<div class="flow-row">
+            <span class="flow-k">Disisihkan</span>
+            <div class="flow-track"><i class="saved" style="width:${Math.max(2, Math.round(a.savedMonth / flowMax * 100))}%"></i></div>
+            <span class="flow-v mono">${money(a.savedMonth)}</span>
+          </div>` : ''}
+        </div>
+        <div class="dashed"></div>
+        <div class="receipt-line total">
+          <span class="k">Selisih bulan ini</span>
+          <span class="v">${a.net < 0 ? '-' : '+'}${money(Math.abs(a.net))}</span>
+        </div>
+        <p class="hint">Masuk - keluar - disisihkan.${!a.monthIn ? ' Catat uang masuk biar lengkap.' : ''}</p>
+      </section>
+
+      <section class="stats-card">
+        <div class="stats-head">
+          <h2>Tabungan</h2>
+          <span class="mono small muted">${a.savingsPct === null ? 'belum diatur' : Math.round(a.savingsPct * 100) + '%'}</span>
+        </div>
+        ${a.target > 0 ? `
+          <div class="meter" role="img" aria-label="Tabungan ${Math.round((a.savingsPct || 0) * 100)} persen dari target">${Array.from({ length: segs }, (_, i) => `<i class="${i < savedOn ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="receipt-line"><span class="k">Sudah disisihkan</span><span class="v">${money(a.savedMonth)}</span></div>
+          <div class="receipt-line"><span class="k">Target bulan ini</span><span class="v">${money(a.target)}</span></div>
+        ` : `<p class="small muted" style="margin:0 0 12px">Belum ada target tabungan. Angka ini opsional, tapi membantu "uang aman" tetap aman.</p>
+          <button class="btn sm ghost" data-act="money-setup">Atur target tabungan</button>`}
+      </section>
+
+      <div class="note insight">
+        <strong>Catatan pola</strong>
+        ${esc(a.insight)}
+      </div>
+    `;
+  }
+
   function shortDate(d) {
     return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
   }
@@ -327,10 +511,10 @@
     const paid = b.paidMonth === monthKey();
     const soon = !paid && ((Number(b.dueDay) || 1) - new Date().getDate()) <= 3;
     return `<div class="bill ${paid ? 'paid' : ''}">
-      <div class="bill-main">
+      <button class="bill-main" data-act="open-bill" data-id="${b.id}" aria-label="Ubah tagihan ${esc(b.label)}">
         <b>${esc(b.label)}${paid ? '' : `<span class="due ${soon ? 'soon' : ''}">tgl ${Number(b.dueDay) || 1}</span>`}</b>
         <span>${paid ? 'Sudah dibayar bulan ini' : 'Belum dibayar'}</span>
-      </div>
+      </button>
       <div class="bill-amt">${money(b.amount)}</div>
       ${paid
         ? `<button class="icon-btn" data-act="unpay-bill" data-id="${b.id}" aria-label="Batalkan pembayaran ${esc(b.label)}"><svg class="ico sm"><use href="#i-chevron-left"></use></svg></button>`
@@ -405,7 +589,7 @@
     renderTopbar();
     const view = $('#view');
     const scroll = view.scrollTop;
-    view.innerHTML = tab === 'today' ? renderToday() : tab === 'money' ? renderMoney() : renderSettings();
+    view.innerHTML = tab === 'today' ? renderToday() : tab === 'money' ? renderMoney() : tab === 'stats' ? renderStats() : renderSettings();
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
     view.scrollTop = scroll;
     if (justDone) {
@@ -546,18 +730,66 @@
       </form>`);
   }
 
-  function openBillSheet() {
+  function openBillSheet(id) {
+    const b = id ? state.finance.bills.find(x => x.id === id) : null;
     openSheet(`
-      ${sheetHead('Tagihan baru', 'Yang rutin tiap bulan.')}
+      ${sheetHead(b ? 'Ubah tagihan' : 'Tagihan baru', b ? 'Perubahan berlaku untuk tagihan ini.' : 'Yang rutin tiap bulan.')}
       <form data-form="bill">
+        ${b ? `<input type="hidden" name="id" value="${b.id}">` : ''}
         <div class="field"><label for="b-label">Nama tagihan</label>
-          <input id="b-label" name="label" class="input" placeholder="Listrik" maxlength="40" autocomplete="off" autofocus required></div>
+          <input id="b-label" name="label" class="input" placeholder="Listrik" maxlength="40" autocomplete="off" value="${b ? esc(b.label) : ''}" autofocus required></div>
         <div class="field"><label for="b-amount">Jumlah</label>
-          <input id="b-amount" name="amount" class="input mono" inputmode="numeric" placeholder="0" required></div>
+          <input id="b-amount" name="amount" class="input mono" inputmode="numeric" placeholder="0" value="${b ? Number(b.amount) || 0 : ''}" required></div>
         <div class="field"><label for="b-due">Tanggal jatuh tempo</label>
-          <input id="b-due" name="dueDay" class="input mono" type="number" min="1" max="31" value="25" required></div>
-        <button class="btn primary block" type="submit">Tambah tagihan</button>
+          <input id="b-due" name="dueDay" class="input mono" type="number" min="1" max="31" value="${b ? Number(b.dueDay) || 25 : 25}" required></div>
+        <button class="btn primary block" type="submit">${b ? 'Simpan perubahan' : 'Tambah tagihan'}</button>
+        ${b ? `<button class="btn danger block" type="button" data-act="del-bill" data-id="${b.id}" style="margin-top:10px">Hapus tagihan</button>` : ''}
       </form>`);
+  }
+
+  function openTxSheet(id) {
+    const t = state.finance.tx.find(x => x.id === id);
+    if (!t) return;
+    const out = t.type === 'out';
+    const day = new Date(t.date + 'T00:00:00');
+    openSheet(`
+      ${sheetHead(out ? 'Ubah pengeluaran' : 'Ubah uang masuk', `${shortDate(isNaN(day) ? new Date() : day)}${t.time ? ' · ' + t.time : ''}`)}
+      <form data-form="tx">
+        <input type="hidden" name="id" value="${t.id}">
+        <div class="amount-field">
+          <span class="cur">Rp</span>
+          <input id="tx-amount" name="amount" inputmode="numeric" value="${Number(t.amount) || 0}" autocomplete="off" autofocus required>
+        </div>
+        ${out
+          ? `<input type="hidden" name="cat" value="${esc(t.cat)}">
+             <p class="label">Buat apa</p>
+             <div class="chips" style="margin-bottom:14px">
+               ${CATS.map(c => `<button type="button" class="chip" data-act="pick-cat" data-cat="${c}" aria-pressed="${c === t.cat}">${c}</button>`).join('')}
+             </div>`
+          : `<input type="hidden" name="cat" value="Masuk">`}
+        <div class="field">
+          <label for="tx-date">Tanggal</label>
+          <input id="tx-date" name="date" type="date" class="input mono" value="${esc(t.date)}" max="${dateKey()}">
+        </div>
+        <div class="field">
+          <label for="tx-note">Catatan (opsional)</label>
+          <input id="tx-note" name="note" class="input" value="${esc(t.note || '')}" maxlength="60" autocomplete="off">
+        </div>
+        <button class="btn primary block" type="submit">Simpan perubahan</button>
+        <button class="btn danger block" type="button" data-act="del-tx" data-id="${t.id}" style="margin-top:10px">Hapus catatan</button>
+      </form>`);
+  }
+
+  function openHistorySheet() {
+    const recent = state.finance.tx.slice()
+      .sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))))
+      .slice(0, 60);
+    openSheet(`
+      ${sheetHead('Riwayat catatan', 'Ketuk satu untuk ubah atau hapus.')}
+      ${recent.length
+        ? `<ul class="day-list history-list">${recent.map(t => txRow(t, true)).join('')}</ul>`
+        : `<p class="small muted" style="margin:0">Belum ada catatan uang.</p>`}
+    `);
   }
 
   /* ---------------- sheets: timer ---------------- */
@@ -732,6 +964,12 @@
     const tabBtn = ev.target.closest('[data-tab]');
     if (tabBtn) {
       tab = tabBtn.dataset.tab;
+      try {
+        const url = new URL(location.href);
+        if (tab === 'today') url.searchParams.delete('tab');
+        else url.searchParams.set('tab', tab);
+        history.replaceState(null, '', url);
+      } catch (e) { /* file:// might block */ }
       const v = $('#view'); v.scrollTop = 0;
       render();
       return;
@@ -814,12 +1052,41 @@
       case 'add-income': openIncomeSheet(); break;
       case 'money-setup': openMoneySetup(); break;
       case 'add-bill': openBillSheet(); break;
+      case 'open-bill': openBillSheet(id); break;
+      case 'open-tx': openTxSheet(id); break;
+      case 'open-history': openHistorySheet(); break;
+      case 'del-tx': {
+        const t = state.finance.tx.find(x => x.id === id);
+        if (!t) break;
+        const month = String(t.date).slice(0, 7);
+        const linked = t.billId
+          ? state.finance.bills.find(b => b.id === t.billId)
+          : (t.cat === 'Tagihan' ? state.finance.bills.find(b => b.label === t.note && b.paidMonth === month) : null);
+        const extra = linked ? ` Tagihan "${linked.label}" kembali ditandai belum dibayar.` : '';
+        confirmSheet('Hapus catatan?', `${money(t.amount)} (${t.cat}) akan dihapus dan saldo disesuaikan.${extra} Nggak bisa dibatalkan.`, 'Hapus', () => {
+          const amt = Number(t.amount) || 0;
+          state.finance.balance = (Number(state.finance.balance) || 0) + (t.type === 'in' ? -amt : amt);
+          if (linked && linked.paidMonth === month) delete linked.paidMonth;
+          state.finance.tx = state.finance.tx.filter(x => x.id !== t.id);
+          save(); render(); toast('Catatan dihapus.');
+        });
+        break;
+      }
+      case 'del-bill': {
+        const b = state.finance.bills.find(x => x.id === id);
+        if (!b) break;
+        confirmSheet('Hapus tagihan?', `"${b.label}" akan hilang dari daftar. Catatan pembayaran yang sudah ada tetap di riwayat.`, 'Hapus', () => {
+          state.finance.bills = state.finance.bills.filter(x => x.id !== b.id);
+          save(); render(); toast('Tagihan dihapus.');
+        });
+        break;
+      }
       case 'pay-bill': {
         const b = state.finance.bills.find(x => x.id === id);
         if (!b) break;
         confirmSheet('Bayar tagihan?', `${b.label} ${money(b.amount)} akan dicatat sebagai pengeluaran dan saldo dikurangi.`, 'Ya, sudah bayar', () => {
           b.paidMonth = monthKey();
-          state.finance.tx.unshift({ id: uid(), date: dateKey(), time: timeKey(), type: 'out', cat: 'Tagihan', amount: Number(b.amount) || 0, note: b.label });
+          state.finance.tx.unshift({ id: uid(), billId: b.id, date: dateKey(), time: timeKey(), type: 'out', cat: 'Tagihan', amount: Number(b.amount) || 0, note: b.label });
           state.finance.balance = (Number(state.finance.balance) || 0) - (Number(b.amount) || 0);
           save(); render(); toast('Tagihan dibayar.');
         });
@@ -889,6 +1156,20 @@
       save(); closeSheet(); render(); toast('Kebiasaan ditambah.');
     } else if (kind === 'expense') { addExpense(form); }
     else if (kind === 'income') { addIncome(form); }
+    else if (kind === 'tx') {
+      const tx = state.finance.tx.find(x => x.id === form.elements.id.value);
+      if (!tx) { closeSheet(); return; }
+      const amount = Number(digits(form.elements.amount.value));
+      if (!amount) { form.elements.amount.focus(); return; }
+      const old = Number(tx.amount) || 0;
+      const picked = form.elements.date.value;
+      tx.amount = amount;
+      tx.cat = tx.type === 'out' ? (form.elements.cat.value || tx.cat) : 'Masuk';
+      tx.note = form.elements.note.value.trim();
+      tx.date = picked && picked <= dateKey() ? picked : tx.date;
+      state.finance.balance = (Number(state.finance.balance) || 0) + (tx.type === 'in' ? 1 : -1) * (amount - old);
+      save(); closeSheet(); render(); toast('Catatan diperbarui.');
+    }
     else if (kind === 'money') {
       state.finance.balance = Number(digits(form.elements.balance.value) || 0);
       state.finance.income = Number(digits(form.elements.income.value) || 0);
@@ -899,8 +1180,16 @@
       const amount = Number(digits(form.elements.amount.value) || 0);
       const dueDay = Math.min(31, Math.max(1, Number(form.elements.dueDay.value) || 1));
       if (!label) { form.elements.label.focus(); return; }
-      state.finance.bills.push({ id: uid(), label, amount, dueDay });
-      save(); closeSheet(); render(); toast('Tagihan ditambah.');
+      const editId = form.elements.id ? form.elements.id.value : '';
+      const bill = editId ? state.finance.bills.find(x => x.id === editId) : null;
+      if (editId) {
+        if (!bill) { closeSheet(); return; }
+        bill.label = label; bill.amount = amount; bill.dueDay = dueDay;
+        save(); closeSheet(); render(); toast('Tagihan diperbarui.');
+      } else {
+        state.finance.bills.push({ id: uid(), label, amount, dueDay });
+        save(); closeSheet(); render(); toast('Tagihan ditambah.');
+      }
     }
   });
 
@@ -988,7 +1277,7 @@
 
   applyTheme();
   const urlTab = new URLSearchParams(location.search).get('tab');
-  if (['today', 'money', 'settings'].includes(urlTab)) tab = urlTab;
+  if (['today', 'money', 'stats', 'settings'].includes(urlTab)) tab = urlTab;
   render();
   if (!state.onboarded) startOnboard();
   maybeRemind();

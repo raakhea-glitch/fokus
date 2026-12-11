@@ -63,6 +63,13 @@ jatah. Tidak dipakai sebagai dekorasi.
   animasi `press` 420ms.
 - **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`,
   meter 20 segmen, garis putus, rincian masuk/keluar/tagihan/tabungan.
+- **Laporan** — struk bulan ini + grafik batang 14 hari (hari ini accent), track
+  kategori, arus masuk/keluar, meter tabungan, satu "catatan pola". Kartu tetap
+  bergaya kertas & garis, bukan kartu dashboard generik.
+- **Baris bisa diubah** — transaksi dan tagihan dibuka dari barisnya sendiri;
+  sheet sama dengan form tambah, tombol hapus di bawah memakai konfirmasi sheet.
+- **Riwayat** — sheet daftar catatan (tanggal + waktu) supaya transaksi lama tetap
+  bisa diubah, bukan cuma yang hari ini.
 - **Sheet** — bottom sheet, scrim, focus trap, `Escape` menutup kecuali onboarding.
 - **Toast** — satu baris, 2.6s, `role=status`.
 
@@ -93,5 +100,5 @@ jatah. Tidak dipakai sebagai dekorasi.
 ## Yang sengaja tidak ada
 
 - Streak yang bisa "putus" total atau badge merah menunggak.
-- Dashboard, grafik bulanan, kategori bertingkat, budget per amplop.
-- Login, sinkronisasi, notifikasi push, analytics.
+- Dashboard generik, budget per amplop, grafik gradien dekoratif, angka tanpa konteks.
+- Login, sinkronisasi, notifikasi push, pelacakan/telemetri.

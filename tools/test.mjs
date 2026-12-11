@@ -124,6 +124,26 @@ s = await state();
 check('bayar tagihan: saldo turun & tercatat', s.finance.balance === 875000 && s.finance.tx.some(t => t.cat === 'Tagihan' && t.amount === 100000), `bal=${s.finance.balance} tx=${s.finance.tx.length}`);
 check('tagihan ditandai lunas', s.finance.bills[0].paidMonth === tk.slice(0, 7), String(s.finance.bills[0].paidMonth));
 
+// history sheet + deleting a bill payment unmarks the bill
+await js(`document.querySelector('[data-act="open-history"]').click()`);
+await wait(400);
+check('riwayat catatan tampil', await js(`document.querySelectorAll('#sheet [data-act="open-tx"]').length === 2`));
+await js(`[...document.querySelectorAll('#sheet [data-act="open-tx"]')].find(b => b.textContent.includes('Tagihan')).click()`);
+await wait(350);
+await js(`document.querySelector('[data-act="del-tx"]').click()`);
+await wait(300);
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('hapus bayar tagihan membatalkan lunas', s.finance.balance === 975000 && !s.finance.bills[0].paidMonth, `bal=${s.finance.balance} paid=${s.finance.bills[0].paidMonth}`);
+
+await js(`document.querySelector('[data-act="pay-bill"]').click()`);
+await wait(350);
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('bayar ulang tagihan', s.finance.balance === 875000 && s.finance.tx.length === 2 && !!s.finance.bills[0].paidMonth, `bal=${s.finance.balance} paid=${s.finance.bills[0].paidMonth}`);
+
 // theme persistence
 await js(`document.querySelector('[data-tab="settings"]').click()`);
 await wait(250);
@@ -134,6 +154,59 @@ await wait(1200);
 s = await state();
 const theme = await js(`document.documentElement.dataset.theme`);
 check('tema tersimpan setelah reload', s.theme === 'dark' && theme === 'dark', `${s.theme}/${theme}`);
+
+// edit & delete transaction
+await js(`document.querySelector('[data-tab="money"]').click()`);
+await wait(300);
+await js(`[...document.querySelectorAll('[data-act="open-tx"]')].find(b => b.textContent.includes('Makan')).click()`);
+await wait(350);
+check('sheet ubah transaksi tampil', await js(`!!document.querySelector('form[data-form="tx"]')`));
+await js(`document.querySelector('#tx-amount').value='40000'`);
+await js(`document.querySelector('form[data-form="tx"]').requestSubmit()`);
+await wait(450);
+s = await state();
+check('ubah transaksi & saldo menyesuaikan', s.finance.balance === 860000 && s.finance.tx.find(t => t.cat === 'Makan').amount === 40000, `bal=${s.finance.balance}`);
+
+await js(`[...document.querySelectorAll('[data-act="open-tx"]')].find(b => b.textContent.includes('Makan')).click()`);
+await wait(350);
+await js(`document.querySelector('[data-act="del-tx"]').click()`);
+await wait(300);
+check('konfirmasi hapus transaksi tampil', await js(`!!document.querySelector('#confirm-yes')`));
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('hapus transaksi & saldo kembali', s.finance.balance === 900000 && !s.finance.tx.some(t => t.cat === 'Makan'), `bal=${s.finance.balance} tx=${s.finance.tx.length}`);
+
+// edit & delete bill
+await js(`document.querySelector('[data-act="open-bill"]').click()`);
+await wait(350);
+await js(`document.querySelector('#b-amount').value='120000'`);
+await js(`document.querySelector('form[data-form="bill"]').requestSubmit()`);
+await wait(450);
+s = await state();
+check('ubah tagihan tersimpan', s.finance.bills[0].amount === 120000, `amt=${s.finance.bills[0].amount}`);
+
+await js(`document.querySelector('[data-act="open-bill"]').click()`);
+await wait(350);
+await js(`document.querySelector('[data-act="del-bill"]').click()`);
+await wait(300);
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('hapus tagihan', s.finance.bills.length === 0, `bills=${s.finance.bills.length}`);
+
+// analytics view
+await js(`document.querySelector('[data-tab="stats"]').click()`);
+await wait(500);
+check('tab analitik tampil', await js(`document.querySelectorAll('.stats-card').length >= 4 && !!document.querySelector('.receipt-total')`), await js(`document.querySelectorAll('.stats-card').length + ' kartu'`));
+
+// shortcut URL + tab sync
+await send('Page.navigate', { url: BASE + '?tab=stats' });
+await wait(1200);
+check('shortcut analitik membuka tab', await js(`document.querySelector('[data-tab="stats"]')?.getAttribute('aria-current') === 'page'`));
+await js(`document.querySelector('[data-tab="today"]').click()`);
+await wait(300);
+check('URL ikut tab aktif', await js(`!new URLSearchParams(location.search).get('tab')`));
 
 const failed = results.filter(r => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} tes lulus`);

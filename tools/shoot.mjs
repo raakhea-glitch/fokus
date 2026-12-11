@@ -41,7 +41,28 @@ const demo = {
       { id: 't2', date: K(0), time: '09:40', type: 'out', cat: 'Transport', amount: 18000, note: 'Ojek ke kantor' },
       { id: 't3', date: K(0), time: '13:05', type: 'out', cat: 'Jajan', amount: 9000, note: 'Kopi' },
       { id: 't4', date: K(-1), time: '19:22', type: 'out', cat: 'Belanja', amount: 64000, note: 'Sabun, tisu' },
-      { id: 't5', date: K(-2), time: '07:00', type: 'in', cat: 'Masuk', amount: 150000, note: 'Freelance kecil' }
+      { id: 't5', date: K(-1), time: '16:10', type: 'out', cat: 'Jajan', amount: 8000, note: 'Es kelapa' },
+      { id: 't6', date: K(-2), time: '07:00', type: 'in', cat: 'Masuk', amount: 150000, note: 'Freelance kecil' },
+      { id: 't7', date: K(-2), time: '12:30', type: 'out', cat: 'Makan', amount: 23000, note: 'Ayam geprek' },
+      { id: 't8', date: K(-3), time: '18:05', type: 'out', cat: 'Belanja', amount: 45000, note: 'Deterjen, sabun' },
+      { id: 't9', date: K(-3), time: '12:15', type: 'out', cat: 'Makan', amount: 19000, note: 'Warung' },
+      { id: 't10', date: K(-4), time: '08:20', type: 'out', cat: 'Transport', amount: 17000, note: 'Ojek' },
+      { id: 't11', date: K(-5), time: '20:10', type: 'out', cat: 'Jajan', amount: 24000, note: 'Martabak' },
+      { id: 't12', date: K(-5), time: '12:40', type: 'out', cat: 'Makan', amount: 21000, note: 'Nasi campur' },
+      { id: 't13', date: K(-6), time: '09:00', type: 'out', cat: 'Tabungan', amount: 200000, note: 'Sisihkan awal bulan' },
+      { id: 't14', date: K(-6), time: '12:20', type: 'out', cat: 'Makan', amount: 16000, note: 'Bakso' },
+      { id: 't15', date: K(-7), time: '17:45', type: 'out', cat: 'Belanja', amount: 120000, note: 'Kaos & kaus kaki' },
+      { id: 't16', date: K(-8), time: '08:05', type: 'out', cat: 'Transport', amount: 20000, note: 'Ojek' },
+      { id: 't17', date: K(-9), time: '19:30', type: 'out', cat: 'Jajan', amount: 15000, note: 'Kopi' },
+      { id: 't18', date: K(-9), time: '12:10', type: 'out', cat: 'Makan', amount: 27000, note: 'Nasi padang' },
+      { id: 't19', date: K(-10), time: '12:35', type: 'out', cat: 'Makan', amount: 18000, note: 'Mie ayam' },
+      { id: 't20', date: K(-11), time: '16:20', type: 'out', cat: 'Belanja', amount: 85000, note: 'Alat mandi' },
+      { id: 't21', date: K(-12), time: '09:15', type: 'out', cat: 'Transport', amount: 15000, note: 'Ojek' },
+      { id: 't22', date: K(-12), time: '13:50', type: 'out', cat: 'Jajan', amount: 12000, note: 'Teh manis' },
+      { id: 't23', date: K(-13), time: '12:00', type: 'out', cat: 'Makan', amount: 22000, note: 'Nasi uduk' },
+      { id: 't24', date: K(-25), time: '12:00', type: 'out', cat: 'Makan', amount: 15000, note: 'Bulan lalu' },
+      { id: 't25', date: K(-24), time: '18:30', type: 'out', cat: 'Belanja', amount: 95000, note: 'Bulan lalu' },
+      { id: 't26', date: K(-23), time: '08:00', type: 'out', cat: 'Transport', amount: 25000, note: 'Bulan lalu' }
     ]
   },
   reminder: { on: true, time: '20:00', last: null }
@@ -106,6 +127,34 @@ await new Promise(r => setTimeout(r, 500));
 await shot('money-light.png');
 await full('money-light-full.png');
 
+await evalJs(`[...document.querySelectorAll('[data-act="open-tx"]')].find(b => b.textContent.includes('12.000'))?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-tx.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
+
+await evalJs(`document.querySelector('[data-act="open-bill"]')?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-bill.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
+
+await evalJs(`document.querySelector('[data-act="open-history"]')?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-history.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
+
+await evalJs(`document.querySelector('[data-tab="stats"]').click()`);
+await new Promise(r => setTimeout(r, 600));
+await shot('stats-light.png');
+await full('stats-light-full.png');
+await evalJs(`document.querySelector('#view').scrollTop = 9999`);
+await new Promise(r => setTimeout(r, 400));
+await shot('stats-light-bottom.png');
+await evalJs(`document.querySelector('#view').scrollTop = 0`);
+await new Promise(r => setTimeout(r, 200));
+
 await evalJs(`document.querySelector('[data-tab="settings"]').click()`);
 await new Promise(r => setTimeout(r, 500));
 await shot('settings-light.png');
@@ -122,10 +171,18 @@ await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);
 await new Promise(r => setTimeout(r, 600));
 await shot('money-dark.png');
 
+await evalJs(`document.querySelector('[data-tab="stats"]').click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('stats-dark.png');
+
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);
+await evalJs(`document.querySelector('[data-tab="money"]').click()`);
 await new Promise(r => setTimeout(r, 700));
 await shot('money-desktop.png');
+await evalJs(`document.querySelector('[data-tab="stats"]').click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('stats-desktop.png');
 
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);

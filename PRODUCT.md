@@ -23,7 +23,11 @@ by red overdue badges and long lists.
 
 - Habits are daily; each has a name, an icon, and a log of completed dates.
 - Money is a single balance, monthly income, a monthly savings commitment, a list
-  of bills with due days, and an expense log.
+  of bills with due days, and an expense log. Every number, bill, and transaction
+  can be edited or deleted by the user.
+- An in-app report answers "where did it go?" with this month's total, a 14-day
+  bar view, category share, in/out flow, and savings progress. It is a mirror,
+  not a scorecard.
 - "Safe to spend today" = (balance − unpaid bills this month − savings still owed
   this month) ÷ days left in month.
 - Data lives in localStorage on the device. Export/import JSON is the only backup.
@@ -32,7 +36,7 @@ by red overdue badges and long lists.
 ## Constraints
 
 - Bahasa Indonesia, informal "kamu".
-- No accounts, no cloud, no analytics, no external runtime requests (fonts self-hosted).
+- No accounts, no cloud, no telemetry, no external runtime requests (fonts self-hosted).
 - Mobile-first 9:16; must also read well at 430–1440 px wide.
 - One-handed reach: primary actions at the bottom.
 - Respect reduced motion; AA contrast; 44 px minimum targets.

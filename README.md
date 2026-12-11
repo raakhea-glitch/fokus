@@ -3,6 +3,14 @@
 Kartu kebiasaan + catatan uang harian, dalam satu PWA kecil. Offline, tanpa akun,
 tanpa server. Dibuat untuk satu orang dengan ADHD: satu layar, satu hal, satu angka.
 
+- **Hari ini** — satu kebiasaan fokus, cap satu tap, week strip yang memaafkan.
+- **Uang** — angka "uang aman hari ini", catat keluar/masuk, tagihan bulanan.
+  Ketuk transaksi atau tagihan untuk ubah/hapus; tombol **Riwayat** membuka
+  catatan lama.
+- **Lihat** — laporan bulan ini: total keluar, grafik 14 hari, ke mana uang pergi,
+  arus masuk/keluar, dan progres tabungan.
+- **Atur** — nama, pengingat, tema, ekspor/impor, install.
+
 ## Jalankan di komputer
 
 Butuh Python (atau server statis apa pun).
@@ -47,9 +55,9 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 |---|---|
 | `index.html` | Shell, sprite ikon SVG, kontainer tab/sheet/toast |
 | `app.css` | Semua token, layout, komponen |
-| `app.js` | State, streak, matematika uang, render, aksi, sheet, timer |
+| `app.js` | State, streak, matematika uang, analitik, render, aksi, sheet, timer |
 | `manifest.webmanifest` | Metadata install + shortcut |
-| `sw.js` | Cache-first app shell, versi `fokus-v1.0.2` |
+| `sw.js` | Cache-first app shell, versi `fokus-v1.1.0` |
 | `vercel.json` | Header cache untuk SW/manifest/font, clean URLs |
 | `icons/` | 192, 512, maskable 512, apple-touch 180 |
 | `assets/fonts/` | Bricolage Grotesque, Gantari, JetBrains Mono (self-hosted) |
@@ -62,7 +70,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 ```powershell
 node --check app.js
 node --check sw.js
-node tools/test.mjs      # 16 cek alur utama
+node tools/test.mjs      # 28 cek alur utama (termasuk edit/hapus & analitik)
 node tools/offline.mjs   # manifest, SW, cache, reload offline
 node tools/shoot.mjs     # screenshot ke tools/review
 ```
