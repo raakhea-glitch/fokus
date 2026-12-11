@@ -58,7 +58,11 @@ jatah. Tidak dipakai sebagai dekorasi.
 - **Week strip** — 7 hari; hari penuh = lingkaran tinta miring −5°; sebagian =
   setengah terisi; hari ini = cincin `accent-soft`.
 - **Focus card** — "Satu hal dulu": satu kebiasaan yang belum selesai + tombol
-  cap + timer 2 menit. Hanya satu, tidak pernah daftar.
+  cap + timer sesuai durasi kebiasaan (default 2 menit). Hanya satu, tidak pernah
+  daftar.
+- **Timer** — pilihan 2/5/10/15 menit saat membuat kebiasaan; angka di judul
+  ("Baca 10 menit") ikut terbaca. Timer besar mono, tombol jeda/ulang memakai
+  durasi yang sama.
 - **Stamp** — lingkaran 44px; selesai = isi accent, ikon `accent-ink`, rotasi −7°,
   animasi `press` 420ms.
 - **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`,

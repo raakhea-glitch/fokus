@@ -5,21 +5,30 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
   const PRESETS = [
-    { title: 'Minum air', icon: 'drop' },
-    { title: 'Gerak 5 menit', icon: 'bolt' },
-    { title: 'Tidur sebelum 23.00', icon: 'moon' },
-    { title: 'Baca 5 menit', icon: 'book' },
-    { title: 'Minum obat', icon: 'pill' },
-    { title: 'Rapikan 5 menit', icon: 'sparkle' }
+    { title: 'Minum air', icon: 'drop', mins: 2 },
+    { title: 'Gerak 5 menit', icon: 'bolt', mins: 5 },
+    { title: 'Tidur sebelum 23.00', icon: 'moon', mins: 2 },
+    { title: 'Baca 5 menit', icon: 'book', mins: 5 },
+    { title: 'Minum obat', icon: 'pill', mins: 2 },
+    { title: 'Rapikan kamar 5 menit', icon: 'sparkle', mins: 5 }
   ];
   const CATS = ['Makan', 'Transport', 'Jajan', 'Belanja', 'Tagihan', 'Tabungan', 'Lain'];
 
   const pad2 = n => String(n).padStart(2, '0');
+  const clampMins = n => Math.min(60, Math.max(1, Math.round(Number(n) || 2)));
+  const titleMins = title => {
+    const m = String(title || '').match(/(\d{1,2})\s*menit\b/i);
+    return m ? clampMins(m[1]) : null;
+  };
+  const habitMins = h => {
+    const n = Number(h && h.mins);
+    return n >= 1 ? clampMins(n) : (titleMins(h && h.title) || 2);
+  };
   const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   const monthKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
   const timeKey = (d = new Date()) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -213,7 +222,8 @@
     const tk = dateKey();
     const on = !!(h.log && h.log[tk]);
     const s = streak(h);
-    const meta = s.n ? `${s.n} hari berturut` : 'Mulai hari ini';
+    const mins = habitMins(h);
+    const meta = `${s.n ? `${s.n} hari berturut` : 'Mulai hari ini'}${mins !== 2 ? ` · ${mins} menit` : ''}`;
     return `<li class="habit-li">
       <button class="habit" data-act="toggle-habit" data-id="${h.id}" aria-pressed="${on}">
         <span class="stamp"><svg class="ico"><use href="#i-${esc(h.icon || 'sparkle')}"></use></svg></span>
@@ -230,6 +240,7 @@
 
   function focusCard(h) {
     const s = streak(h);
+    const mins = habitMins(h);
     return `<section class="focus-card">
       <div class="focus-top">
         <p class="eyebrow" style="margin:0">Satu hal dulu</p>
@@ -241,8 +252,8 @@
         <button class="btn primary" data-act="toggle-habit" data-id="${h.id}">
           <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
         </button>
-        <button class="btn ghost" data-act="open-timer" data-title="${esc(h.title)}">
-          <svg class="ico sm"><use href="#i-timer"></use></svg>2 menit
+        <button class="btn ghost" data-act="open-timer" data-title="${esc(h.title)}" data-mins="${mins}">
+          <svg class="ico sm"><use href="#i-timer"></use></svg>${mins} menit
         </button>
       </div>
     </section>`;
@@ -652,19 +663,38 @@
 
   /* ---------------- sheets: habits ---------------- */
 
+  function minsHint(n) {
+    return `Timer ${n} menit. Ketik angkanya di nama, mis. "Baca 10 menit".`;
+  }
+
+  function setHabitMins(mins) {
+    const n = clampMins(mins);
+    const hidden = sheetEl.querySelector('input[name="mins"]');
+    if (hidden) { hidden.value = n; hidden.dataset.set = '1'; }
+    sheetEl.querySelectorAll('[data-act="habit-mins"]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.mins) === n ? 'true' : 'false'));
+    const hint = sheetEl.querySelector('#habit-mins-hint');
+    if (hint) hint.textContent = minsHint(n);
+    return n;
+  }
+
   function openHabitSheet() {
     const icons = ICONS.map(i => `<button type="button" class="chip" data-act="pick-icon" data-icon="${i}" aria-pressed="${i === 'sparkle'}" aria-label="${i}"><svg class="ico"><use href="#i-${i}"></use></svg></button>`).join('');
-    const presets = PRESETS.map(p => `<button type="button" class="chip" data-act="habit-preset" data-title="${esc(p.title)}" data-icon="${p.icon}">${esc(p.title)}</button>`).join('');
+    const presets = PRESETS.map(p => `<button type="button" class="chip" data-act="habit-preset" data-title="${esc(p.title)}" data-icon="${p.icon}" data-mins="${p.mins}">${esc(p.title)}</button>`).join('');
+    const minsChips = [2, 5, 10, 15].map(m => `<button type="button" class="chip mono" data-act="habit-mins" data-mins="${m}" aria-pressed="${m === 2}">${m} menit</button>`).join('');
     openSheet(`
       ${sheetHead('Kebiasaan baru', 'Kecil aja. Yang bisa kamu ulang.')}
       <form data-form="habit">
         <div class="field">
           <label for="habit-name">Namanya</label>
-          <input id="habit-name" name="title" class="input" placeholder="Minum air" maxlength="44" autocomplete="off" autofocus required>
+          <input id="habit-name" name="title" class="input" placeholder="Rapikan kamar 5 menit" maxlength="44" autocomplete="off" autofocus required>
         </div>
         <p class="label">Ikon</p>
         <input type="hidden" name="icon" value="sparkle">
         <div class="chips" style="margin-bottom:14px">${icons}</div>
+        <p class="label">Timer</p>
+        <input type="hidden" name="mins" value="2">
+        <div class="mins-grid" style="margin-bottom:8px">${minsChips}</div>
+        <p class="hint" id="habit-mins-hint">${minsHint(2)}</p>
         <p class="label">Atau pilih cepat</p>
         <div class="chips" style="margin-bottom:18px">${presets}</div>
         <button class="btn primary block" type="submit"><svg class="ico sm"><use href="#i-plus"></use></svg>Simpan</button>
@@ -794,33 +824,49 @@
 
   /* ---------------- sheets: timer ---------------- */
 
-  function openTimer(title) {
-    openSheet(`
-      ${sheetHead('Dua menit aja', title || 'Satu langkah kecil')}
-      <p class="timer-out mono" id="timer-out" style="font-family:var(--display);font-size:72px;font-weight:700;letter-spacing:-.05em;margin:6px 0 2px;font-variant-numeric:tabular-nums">2:00</p>
-      <p class="small muted" style="margin:0 0 18px">Nggak harus selesai. Cuma mulai.</p>
-      <div class="btn-row">
-        <button class="btn ghost" data-act="timer-toggle" id="timer-toggle">Jeda</button>
-        <button class="btn primary" data-act="timer-done">Udah, cukup</button>
-      </div>`);
-    activeTimer = { left: 120, running: true, int: 0 };
-    const out = $('#timer-out');
-    const paint = () => { out.textContent = `${Math.floor(activeTimer.left / 60)}:${pad2(activeTimer.left % 60)}`; };
+  function runCountdown(seconds) {
+    if (!activeTimer) return;
+    activeTimer.left = seconds;
+    activeTimer.running = true;
+    clearInterval(activeTimer.int);
+    const paint = () => {
+      const out = $('#timer-out');
+      if (!out) return;
+      out.textContent = `${Math.floor(activeTimer.left / 60)}:${pad2(activeTimer.left % 60)}`;
+    };
     paint();
     activeTimer.int = setInterval(() => {
       if (!activeTimer || !activeTimer.running) return;
       activeTimer.left -= 1;
       if (activeTimer.left <= 0) {
-        activeTimer.left = 0; activeTimer.running = false;
-        paint(); clearInterval(activeTimer.int);
-        out.style.color = 'var(--accent)';
-        out.textContent = '0:00';
-        toast('Waktu habis. Gimana, lanjut atau berhenti?');
-        const btn = $('#timer-toggle'); if (btn) btn.textContent = 'Lanjut 2 menit';
+        activeTimer.left = 0;
+        activeTimer.running = false;
+        clearInterval(activeTimer.int);
+        const out = $('#timer-out');
+        if (out) { out.style.color = 'var(--accent)'; out.textContent = '0:00'; }
+        toast(`Waktu ${activeTimer.mins} menit habis. Gimana, lanjut atau berhenti?`);
+        const btn = $('#timer-toggle');
+        if (btn) btn.textContent = `Lanjut ${activeTimer.mins} menit`;
         return;
       }
       paint();
     }, 1000);
+  }
+
+  function openTimer(title, mins = 2) {
+    const n = clampMins(mins);
+    const total = n * 60;
+    const head = n === 2 ? 'Dua menit aja' : `${n} menit aja`;
+    openSheet(`
+      ${sheetHead(head, title || 'Satu langkah kecil')}
+      <p class="timer-out mono" id="timer-out" style="font-family:var(--display);font-size:72px;font-weight:700;letter-spacing:-.05em;margin:6px 0 2px;font-variant-numeric:tabular-nums">${Math.floor(total / 60)}:${pad2(total % 60)}</p>
+      <p class="small muted" style="margin:0 0 18px">Nggak harus selesai. Cuma mulai.</p>
+      <div class="btn-row">
+        <button class="btn ghost" data-act="timer-toggle" id="timer-toggle">Jeda</button>
+        <button class="btn primary" data-act="timer-done">Udah, cukup</button>
+      </div>`);
+    activeTimer = { left: total, total, mins: n, running: true, int: 0 };
+    runCountdown(total);
   }
 
   /* ---------------- onboarding ---------------- */
@@ -901,7 +947,7 @@
       onb.picks.forEach(title => {
         const p = PRESETS.find(x => x.title === title);
         if (!p) return;
-        state.habits.push({ id: uid(), title: p.title, icon: p.icon, createdAt: today, log: {} });
+        state.habits.push({ id: uid(), title: p.title, icon: p.icon, mins: p.mins || 2, createdAt: today, log: {} });
       });
     }
     save();
@@ -1002,18 +1048,11 @@
         break;
       }
       case 'toggle-habit': toggleHabit(id); break;
-      case 'open-timer': openTimer(el.dataset.title || ''); break;
+      case 'open-timer': openTimer(el.dataset.title || '', Number(el.dataset.mins) || 2); break;
       case 'timer-toggle': {
         if (!activeTimer) break;
         if (activeTimer.left <= 0) {
-          activeTimer.left = 120; activeTimer.running = true;
-          clearInterval(activeTimer.int);
-          activeTimer.int = setInterval(() => {
-            if (!activeTimer || !activeTimer.running) return;
-            activeTimer.left -= 1;
-            const out = $('#timer-out'); if (out) out.textContent = `${Math.floor(activeTimer.left / 60)}:${pad2(activeTimer.left % 60)}`;
-            if (activeTimer.left <= 0) { clearInterval(activeTimer.int); }
-          }, 1000);
+          runCountdown(activeTimer.total);
           el.textContent = 'Jeda';
           const out = $('#timer-out'); if (out) out.style.color = '';
           break;
@@ -1022,18 +1061,26 @@
         el.textContent = activeTimer.running ? 'Jeda' : 'Lanjut';
         break;
       }
-      case 'timer-done': closeSheet(); toast('Dua menitnya kehitung. Nggak harus sempurna.'); break;
+      case 'timer-done': {
+        const mins = activeTimer ? activeTimer.mins : 2;
+        closeSheet();
+        toast(mins === 2 ? 'Dua menitnya kehitung. Nggak harus sempurna.' : `${mins} menitnya kehitung. Nggak harus sempurna.`);
+        break;
+      }
       case 'pick-icon': {
         const hidden = $('input[name="icon"]');
         if (hidden) hidden.value = el.dataset.icon;
         el.closest('.chips').querySelectorAll('[data-act="pick-icon"]').forEach(b => b.setAttribute('aria-pressed', b === el ? 'true' : 'false'));
         break;
       }
+      case 'habit-mins': setHabitMins(el.dataset.mins); break;
       case 'habit-preset': {
         const name = $('input[name="title"]');
         if (name) name.value = el.dataset.title;
         const hidden = $('input[name="icon"]');
         if (hidden) hidden.value = el.dataset.icon;
+        setHabitMins(el.dataset.mins || 2);
+        sheetEl.scrollTop = 0;
         sheetEl.querySelectorAll('[data-act="pick-icon"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.icon === el.dataset.icon ? 'true' : 'false'));
         break;
       }
@@ -1144,6 +1191,12 @@
     }
   });
 
+  document.addEventListener('input', ev => {
+    if (ev.target.id !== 'habit-name') return;
+    const m = titleMins(ev.target.value);
+    if (m) setHabitMins(m);
+  });
+
   document.addEventListener('submit', ev => {
     const form = ev.target.closest('form[data-form]');
     if (!form) return;
@@ -1152,7 +1205,11 @@
     if (kind === 'habit') {
       const title = form.elements.title.value.trim();
       if (!title) { form.elements.title.focus(); return; }
-      state.habits.push({ id: uid(), title, icon: form.elements.icon.value || 'sparkle', createdAt: dateKey(), log: {} });
+      const minsField = form.elements.mins;
+      const mins = minsField && minsField.dataset.set === '1'
+        ? clampMins(minsField.value)
+        : (titleMins(title) || clampMins(minsField ? minsField.value : 2));
+      state.habits.push({ id: uid(), title, icon: form.elements.icon.value || 'sparkle', mins, createdAt: dateKey(), log: {} });
       save(); closeSheet(); render(); toast('Kebiasaan ditambah.');
     } else if (kind === 'expense') { addExpense(form); }
     else if (kind === 'income') { addIncome(form); }

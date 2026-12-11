@@ -488,6 +488,8 @@ h2.block-title{
 .chip:active{transform:scale(.97)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .chip .ico{width:17px;height:17px}
+.mins-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mins-grid .chip{justify-content:center;width:100%;min-height:44px}
 
 /* ---------- tabs ---------- */
 

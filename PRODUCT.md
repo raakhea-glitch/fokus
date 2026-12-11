@@ -21,7 +21,8 @@ by red overdue badges and long lists.
 
 ## Product truth
 
-- Habits are daily; each has a name, an icon, and a log of completed dates.
+- Habits are daily; each has a name, an icon, a timer length (default 2 minutes,
+  inferred from a title like "Rapikan kamar 5 menit"), and a log of completed dates.
 - Money is a single balance, monthly income, a monthly savings commitment, a list
   of bills with due days, and an expense log. Every number, bill, and transaction
   can be edited or deleted by the user.

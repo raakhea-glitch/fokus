@@ -65,6 +65,7 @@ await js(`document.querySelector('[data-act="onb-next"]').click()`);
 await wait(600);
 let s = await state();
 check('onboarding selesai & 3 kebiasaan', s.onboarded === true && s.habits.length === 3, `habits=${s.habits.length}`);
+check('preset onboarding bawa durasi', s.habits.find(h => h.title === 'Gerak 5 menit')?.mins === 5, `mins=${s.habits.find(h => h.title === 'Gerak 5 menit')?.mins}`);
 check('nama & saldo tersimpan', s.name === 'Tes' && s.finance.balance === 1000000, `name=${s.name} bal=${s.finance.balance}`);
 
 await js(`document.querySelector('[data-tab="money"]').click()`);
@@ -83,17 +84,38 @@ await js(`document.querySelector('[data-tab="today"]').click()`);
 await wait(250);
 await js(`document.querySelector('[data-act="add-habit"]').click()`);
 await wait(300);
-await js(`document.querySelector('#habit-name').value='Jalan 10 menit'`);
+await js(`[...document.querySelectorAll('[data-act="habit-preset"]')].find(b => b.textContent.includes('Rapikan kamar')).click()`);
+await wait(200);
+const presetMins = await js(`document.querySelector('input[name="mins"]').value`);
+check('preset bawa durasi 5 menit', presetMins === '5', `mins=${presetMins}`);
+await js(`(()=>{const i=document.querySelector('#habit-name'); i.value='Jalan 10 menit'; i.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+await wait(200);
+const typedMins = await js(`document.querySelector('input[name="mins"]').value`);
+check('durasi ikut angka di nama', typedMins === '10', `mins=${typedMins}`);
 await js(`document.querySelector('form[data-form="habit"]').requestSubmit()`);
 await wait(400);
 s = await state();
 check('tambah kebiasaan', s.habits.length === 4, `habits=${s.habits.length}`);
+check('kebiasaan baru simpan durasi', s.habits[3].mins === 10, `mins=${s.habits[3].mins}`);
 
 await js(`document.querySelector('[data-act="toggle-habit"]').click()`);
 await wait(400);
 s = await state();
 const tk = await js(`(()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})()`);
 check('centang kebiasaan', !!s.habits[0].log[tk], JSON.stringify(s.habits[0].log));
+
+for (const hid of s.habits.slice(1, 3).map(h => h.id)) {
+  await js(`document.querySelector('.habit[data-id="${hid}"]').click()`);
+  await wait(300);
+}
+const focusTimer = await js(`(()=>{const b=document.querySelector('.focus-card [data-act="open-timer"]');return b?{mins:b.dataset.mins,text:b.textContent.trim()}:null})()`);
+check('fokus pakai durasi 10 menit', focusTimer?.mins === '10' && focusTimer.text.includes('10 menit'), JSON.stringify(focusTimer));
+await js(`document.querySelector('.focus-card [data-act="open-timer"]').click()`);
+await wait(350);
+const timer = await js(`({out:document.querySelector('#timer-out')?.textContent, head:document.querySelector('#sheet-title')?.textContent})`);
+check('timer mulai dari 10 menit', /^(10:00|9:59)$/.test(timer.out || '') && timer.head.includes('10 menit aja'), JSON.stringify(timer));
+await js(`document.querySelector('.sheet-close')?.click()`);
+await wait(250);
 
 await js(`location.reload()`);
 await wait(1200);

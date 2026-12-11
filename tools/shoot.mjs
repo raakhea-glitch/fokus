@@ -22,10 +22,11 @@ const demo = {
   name: 'Ari',
   theme: 'light',
   habits: [
-    { id: 'h1', title: 'Minum air', icon: 'drop', createdAt: K(-9), log: Object.fromEntries([-6, -5, -4, -3, -2, -1, 0].map(i => [K(i), true])) },
-    { id: 'h2', title: 'Gerak 5 menit', icon: 'bolt', createdAt: K(-8), log: Object.fromEntries([-5, -4, -3, 0].map(i => [K(i), true])) },
-    { id: 'h3', title: 'Tidur sebelum 23.00', icon: 'moon', createdAt: K(-8), log: Object.fromEntries([-7, -6, -5, -3, -2, -1].map(i => [K(i), true])) },
-    { id: 'h4', title: 'Minum obat', icon: 'pill', createdAt: K(-6), log: Object.fromEntries([-5, -4, -3, -2, -1].map(i => [K(i), true])) }
+    { id: 'h0', title: 'Rapikan kamar 5 menit', icon: 'sparkle', mins: 5, createdAt: K(-9), log: Object.fromEntries([-6, -5, -4, -3, -2, -1].map(i => [K(i), true])) },
+    { id: 'h1', title: 'Minum air', icon: 'drop', mins: 2, createdAt: K(-9), log: Object.fromEntries([-6, -5, -4, -3, -2, -1, 0].map(i => [K(i), true])) },
+    { id: 'h2', title: 'Gerak 5 menit', icon: 'bolt', mins: 5, createdAt: K(-8), log: Object.fromEntries([-5, -4, -3, 0].map(i => [K(i), true])) },
+    { id: 'h3', title: 'Tidur sebelum 23.00', icon: 'moon', mins: 2, createdAt: K(-8), log: Object.fromEntries([-7, -6, -5, -3, -2, -1].map(i => [K(i), true])) },
+    { id: 'h4', title: 'Minum obat', icon: 'pill', mins: 2, createdAt: K(-6), log: Object.fromEntries([-5, -4, -3, -2, -1].map(i => [K(i), true])) }
   ],
   finance: {
     balance: 2450000,
@@ -121,6 +122,12 @@ await send('Page.navigate', { url: BASE });
 await new Promise(r => setTimeout(r, 1400));
 await shot('today-light.png');
 await full('today-light-full.png');
+
+await evalJs(`document.querySelector('[data-act="add-habit"]')?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-habit.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
 
 await evalJs(`document.querySelector('[data-tab="money"]').click()`);
 await new Promise(r => setTimeout(r, 500));
