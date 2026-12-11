@@ -1,0 +1,70 @@
+# Fokus
+
+Kartu kebiasaan + catatan uang harian, dalam satu PWA kecil. Offline, tanpa akun,
+tanpa server. Dibuat untuk satu orang dengan ADHD: satu layar, satu hal, satu angka.
+
+## Jalankan di komputer
+
+Butuh Python (atau server statis apa pun).
+
+```powershell
+cd "$env:USERPROFILE\Projects\fokus"
+python -m http.server 8123
+```
+
+Buka <http://localhost:8123>. Service worker butuh `localhost` atau HTTPS —
+membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline cache.
+
+## Install di HP Android (Chrome)
+
+1. Buka situsnya di Chrome — harus lewat HTTPS (mis. hasil deploy) atau
+   `localhost` lewat port-forward USB.
+2. Menu **⋮ → Install app** (atau tombol **Install** di tab **Atur** kalau muncul).
+3. Ikon Fokus masuk ke home screen; app terbuka tanpa address bar.
+4. Setelah dibuka sekali, app tetap jalan tanpa internet.
+
+> Pengingat harian hanya muncul saat app dibuka setelah jam yang dipilih —
+> bukan alarm latar. Ini disengaja: tidak ada server, tidak ada push.
+
+## Deploy ke Vercel
+
+1. Buka <https://vercel.com/new>, pilih repo GitHub ini.
+2. Framework Preset: **Other**. Build Command dan Output Directory dibiarkan kosong.
+3. **Deploy**. Situs statis langsung tersaji dari root repo; `vercel.json` mengatur
+   header service worker dan cache font.
+4. Buka URL `https://…vercel.app` di Chrome Android, lalu **⋮ → Install app**.
+
+## Data
+
+- Semua data di `localStorage` HP ini, kunci `fokus.v1`.
+- **Atur → Ekspor** menghasilkan `fokus-backup-YYYY-MM-DD.json`.
+- **Atur → Impor** mengganti data yang ada (konfirmasi dulu).
+- **Mulai dari nol** menghapus semuanya, lalu membuka onboarding lagi.
+
+## Isi folder
+
+| Path | Isi |
+|---|---|
+| `index.html` | Shell, sprite ikon SVG, kontainer tab/sheet/toast |
+| `app.css` | Semua token, layout, komponen |
+| `app.js` | State, streak, matematika uang, render, aksi, sheet, timer |
+| `manifest.webmanifest` | Metadata install + shortcut |
+| `sw.js` | Cache-first app shell, versi `fokus-v1.0.2` |
+| `vercel.json` | Header cache untuk SW/manifest/font, clean URLs |
+| `icons/` | 192, 512, maskable 512, apple-touch 180 |
+| `assets/fonts/` | Bricolage Grotesque, Gantari, JetBrains Mono (self-hosted) |
+| `PRODUCT.md` | Kebenaran produk, audiens, batasan |
+| `DESIGN.md` | Sistem visual dan keputusan desain |
+| `tools/` | Alat dev: screenshot, tes fungsional, tes offline |
+
+## Tes (dev)
+
+```powershell
+node --check app.js
+node --check sw.js
+node tools/test.mjs      # 16 cek alur utama
+node tools/offline.mjs   # manifest, SW, cache, reload offline
+node tools/shoot.mjs     # screenshot ke tools/review
+```
+
+Tes memakai Chrome headless lewat DevTools Protocol; server `8123` harus hidup.

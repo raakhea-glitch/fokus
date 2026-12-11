@@ -1,0 +1,141 @@
+/* Dev-only functional smoke test over CDP. Run: node .impeccable/tools/test.mjs */
+import { spawn } from 'node:child_process';
+import { rm } from 'node:fs/promises';
+import path from 'node:path';
+
+const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const PORT = 9334;
+const BASE = 'http://127.0.0.1:8123/';
+const PROFILE = path.join(process.env.TEMP, 'fokus-test-profile');
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    try { const v = await fn(); if (v) return v; } catch { /* retry */ }
+    await wait(150);
+  }
+  throw new Error('timeout');
+}
+
+await rm(PROFILE, { recursive: true, force: true });
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json());
+const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+
+let id = 0;
+const pending = new Map();
+ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+const send = (method, params = {}) => new Promise((res, rej) => {
+  const mid = ++id;
+  pending.set(mid, m => m.error ? rej(new Error(method + ': ' + m.error.message)) : res(m.result));
+  ws.send(JSON.stringify({ id: mid, method, params }));
+});
+await send('Page.enable');
+await send('Runtime.enable');
+const js = async expression => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + ' ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description));
+  return r.result.value;
+};
+const state = () => js(`JSON.parse(localStorage.getItem('fokus.v1')||'{}')`);
+const results = [];
+const check = (name, ok, extra = '') => { results.push({ name, ok, extra }); console.log(ok ? 'PASS' : 'FAIL', name, extra); };
+
+await send('Page.navigate', { url: BASE });
+await wait(800);
+await js(`localStorage.clear(); location.reload()`);
+await wait(1400);
+
+check('onboarding terbuka', await js(`!!document.querySelector('#sheet .onboard')`));
+
+await js(`document.querySelector('#onb-name').value='Tes'`);
+await js(`document.querySelector('[data-act="onb-next"]').click()`);
+await wait(350);
+check('step 2 tampil', await js(`!!document.querySelector('#onb-balance')`));
+
+await js(`document.querySelector('#onb-balance').value='1000000'; document.querySelector('#onb-income').value='5000000'; document.querySelector('#onb-savings').value='0'`);
+await js(`document.querySelector('[data-act="onb-next"]').click()`);
+await wait(350);
+check('step 3 tampil', await js(`!!document.querySelector('[data-act="onb-pick"]')`));
+
+await js(`document.querySelector('[data-act="onb-next"]').click()`);
+await wait(600);
+let s = await state();
+check('onboarding selesai & 3 kebiasaan', s.onboarded === true && s.habits.length === 3, `habits=${s.habits.length}`);
+check('nama & saldo tersimpan', s.name === 'Tes' && s.finance.balance === 1000000, `name=${s.name} bal=${s.finance.balance}`);
+
+await js(`document.querySelector('[data-tab="money"]').click()`);
+await wait(300);
+check('uang aman tampil', /Rp\s?[\d.]+/.test(await js(`document.querySelector('.receipt-total').textContent`)));
+
+await js(`document.querySelector('[data-act="add-expense"]').click()`);
+await wait(300);
+await js(`document.querySelector('#exp-amount').value='25000'`);
+await js(`document.querySelector('form[data-form="expense"]').requestSubmit()`);
+await wait(500);
+s = await state();
+check('pengeluaran tersimpan + saldo turun', s.finance.tx.length === 1 && s.finance.balance === 975000, `tx=${s.finance.tx.length} bal=${s.finance.balance}`);
+
+await js(`document.querySelector('[data-tab="today"]').click()`);
+await wait(250);
+await js(`document.querySelector('[data-act="add-habit"]').click()`);
+await wait(300);
+await js(`document.querySelector('#habit-name').value='Jalan 10 menit'`);
+await js(`document.querySelector('form[data-form="habit"]').requestSubmit()`);
+await wait(400);
+s = await state();
+check('tambah kebiasaan', s.habits.length === 4, `habits=${s.habits.length}`);
+
+await js(`document.querySelector('[data-act="toggle-habit"]').click()`);
+await wait(400);
+s = await state();
+const tk = await js(`(()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})()`);
+check('centang kebiasaan', !!s.habits[0].log[tk], JSON.stringify(s.habits[0].log));
+
+await js(`location.reload()`);
+await wait(1200);
+s = await state();
+check('data bertahan setelah reload', s.habits.length === 4 && s.finance.balance === 975000, `habits=${s.habits.length}`);
+
+// streak + safe-to-spend math sanity
+const safe = await js(`(()=>{const s=JSON.parse(localStorage.getItem('fokus.v1'));const d=new Date();const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();const left=dim-d.getDate()+1;return Math.max(0,(s.finance.balance-0-Math.max(0,s.finance.savingsTarget))/left)})()`);
+check('safe-to-spend masuk akal', safe > 0 && safe < 975000, `safe=${Math.round(safe)}`);
+
+// bill flow
+await js(`document.querySelector('[data-tab="money"]').click()`);
+await wait(250);
+await js(`document.querySelector('[data-act="add-bill"]').click()`);
+await wait(300);
+await js(`document.querySelector('#b-label').value='Listrik'; document.querySelector('#b-amount').value='100000'; document.querySelector('#b-due').value='20'`);
+await js(`document.querySelector('form[data-form="bill"]').requestSubmit()`);
+await wait(450);
+s = await state();
+check('tambah tagihan', s.finance.bills.length === 1, `bills=${s.finance.bills.length}`);
+
+await js(`document.querySelector('[data-act="pay-bill"]').click()`);
+await wait(350);
+check('konfirmasi bayar tampil', await js(`!!document.querySelector('#confirm-yes')`));
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('bayar tagihan: saldo turun & tercatat', s.finance.balance === 875000 && s.finance.tx.some(t => t.cat === 'Tagihan' && t.amount === 100000), `bal=${s.finance.balance} tx=${s.finance.tx.length}`);
+check('tagihan ditandai lunas', s.finance.bills[0].paidMonth === tk.slice(0, 7), String(s.finance.bills[0].paidMonth));
+
+// theme persistence
+await js(`document.querySelector('[data-tab="settings"]').click()`);
+await wait(250);
+await js(`document.querySelector('[data-act="set-theme"][data-theme="dark"]').click()`);
+await wait(300);
+await js(`location.reload()`);
+await wait(1200);
+s = await state();
+const theme = await js(`document.documentElement.dataset.theme`);
+check('tema tersimpan setelah reload', s.theme === 'dark' && theme === 'dark', `${s.theme}/${theme}`);
+
+const failed = results.filter(r => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} tes lulus`);
+ws.close(); chrome.kill();
+process.exit(failed.length ? 1 : 0);

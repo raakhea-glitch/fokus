@@ -1,0 +1,24 @@
+{
+  "name": "Fokus — kebiasaan & uang",
+  "short_name": "Fokus",
+  "description": "Kartu kebiasaan dan catatan uang harian. Offline, tanpa akun.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#e9ebe2",
+  "theme_color": "#e9ebe2",
+  "categories": ["productivity", "finance", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Catat pengeluaran", "short_name": "Pengeluaran", "url": "./?tab=money", "description": "Langsung ke tab uang" },
+    { "name": "Hari ini", "short_name": "Hari ini", "url": "./?tab=today" }
+  ]
+}

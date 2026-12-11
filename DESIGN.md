@@ -1,0 +1,97 @@
+# DESIGN.md — Fokus
+
+## Dunia
+
+**Struk kasir termal + cap karet di meja yang redup.** Kebiasaan dicentang seperti
+cap di kartu loyalitas: tinta oranye, sedikit miring, bunyi "press". Uang tampil
+sebagai struk: angka besar, garis putus-putus, meter blok. Tidak ada gradien
+dekoratif, tidak ada glassmorphism, tidak ada ilustrasi 3D.
+
+Produk ini *Operate*, bukan *Persuade*: yang menang adalah keterbacaan, jarak
+sentuh, dan satu aksi yang jelas.
+
+## Tipografi
+
+| Peran | Font | Pemakaian |
+|---|---|---|
+| Display | Bricolage Grotesque 700 | wordmark, judul blok, judul fokus, angka timer |
+| UI | Gantari 400/700 | teks, label, tombol, isi form |
+| Angka | JetBrains Mono 400/700 | tanggal, label eyebrow, semua nominal, meter |
+
+Semua self-hosted (`assets/fonts/`, woff2, `font-display:swap`, unicode-range
+latin + latin-ext). Tidak ada request font eksternal.
+
+Aturan: nominal uang selalu mono + `font-variant-numeric: tabular-nums`; jangan
+pernah menaruh angka rupiah di font display.
+
+## Warna (light)
+
+| Token | Nilai | Catatan |
+|---|---|---|
+| `--paper` | `#e9ebe2` | hijau-abu netral, bukan krem default |
+| `--paper-2` | `#f4f5ee` | permukaan kartu/struk |
+| `--ink` | `#16170f` | teks utama |
+| `--ink-2` | `#4f5046` | teks sekunder (AA) |
+| `--ink-3` | `#6b6a5c` | meta, label, placeholder (AA) |
+| `--rule` | `#d3d5c7` | garis rambut |
+| `--rule-strong` | `#b5b7a6` | border tombol ghost, garis putus |
+| `--accent` | `#c9350f` | cap, aksi utama, peringatan |
+| `--accent-ink` | `#fff8f3` | teks di atas accent |
+
+Dark: kertas `#14150f`, permukaan `#1b1c15`, tinta `#f1ede0`, accent `#ff6b3d`.
+Tema `auto` mengikuti `prefers-color-scheme`; pilihan tersimpan di state.
+
+Oranye hanya untuk tiga hal: aksi utama, cap selesai, dan angka yang lewat
+jatah. Tidak dipakai sebagai dekorasi.
+
+## Bentuk & spasi
+
+- Kolom app: maks **452px**, tinggi `100dvh − 48px`, radius **26px**, border 1px.
+- Padding view **22px**; jarak antar-blok 22–28px.
+- Kartu & tombol radius **12px**; chip dan tombol kecil **9px**.
+- Target sentuh minimal **44px** (tombol utama 52px, ikon 44px).
+- Latar meja: titik-titik `radial-gradient` 22px, opasitas 0.55, hanya di desktop.
+- Struk memakai `border:1px solid` + bayangan 1px, bukan drop shadow tebal.
+
+## Komponen kunci
+
+- **Week strip** — 7 hari; hari penuh = lingkaran tinta miring −5°; sebagian =
+  setengah terisi; hari ini = cincin `accent-soft`.
+- **Focus card** — "Satu hal dulu": satu kebiasaan yang belum selesai + tombol
+  cap + timer 2 menit. Hanya satu, tidak pernah daftar.
+- **Stamp** — lingkaran 44px; selesai = isi accent, ikon `accent-ink`, rotasi −7°,
+  animasi `press` 420ms.
+- **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`,
+  meter 20 segmen, garis putus, rincian masuk/keluar/tagihan/tabungan.
+- **Sheet** — bottom sheet, scrim, focus trap, `Escape` menutup kecuali onboarding.
+- **Toast** — satu baris, 2.6s, `role=status`.
+
+## Gerak
+
+- Easing utama `cubic-bezier(.16,1,.3,1)` (expo-out). Tidak ada bounce.
+- Masuk view: `rise` 260ms, translateY 8px, bertahap 30ms per anak.
+- Cap: keyframe `press` (1.22 → 0.92 → 0.95) + rotasi; hanya saat baru selesai.
+- Semua transisi ≤ 300ms; `prefers-reduced-motion` mematikan animasi dan transisi.
+
+## Suara (copy)
+
+- Bahasa Indonesia, "kamu", kalimat pendek, tanpa mamah/anda.
+- Tidak pernah menyalahkan: "Kemarin bolong. Nggak apa-apa."
+- Setelah selesai: "Semua beres. Nggak harus lebih."
+- Lewat jatah: "Jatah hari ini lewat Rp X. Besok reset, nggak usah balas dendam."
+- Angka selalu diberi konteks: "buat 21 hari lagi", bukan hanya nominal.
+
+## Aksesibilitas
+
+- Kontras teks ≥ 4.5:1 (placeholder ikut `--ink-3`, bukan abu bawaan browser).
+- `:focus-visible` outline 2px accent, offset 3px.
+- `aria-pressed` pada kebiasaan & chip; `aria-current="page"` pada tab;
+  `role="dialog"` + `aria-modal` pada sheet; focus trap + restore.
+- Ikon dekoratif `aria-hidden`; tombol hapus punya `aria-label` berisi nama.
+- Tidak ada status yang hanya dibedakan warna: selesai juga pakai ikon + coret.
+
+## Yang sengaja tidak ada
+
+- Streak yang bisa "putus" total atau badge merah menunggak.
+- Dashboard, grafik bulanan, kategori bertingkat, budget per amplop.
+- Login, sinkronisasi, notifikasi push, analytics.
