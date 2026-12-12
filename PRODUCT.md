@@ -24,12 +24,24 @@ by red overdue badges and long lists.
 - Habits are daily; each has a name, an icon, a timer length (default 2 minutes,
   inferred from a title like "Rapikan kamar 5 menit"), and a log of completed
   dates. Habits are edited behind a pencil, and deleting always asks first.
+  Marking done gives a short haptic and a stamp animation (skipped when the
+  system asks for reduced motion). A missed yesterday is answered with
+  "Kemarin terlewat, hari ini mulai lagi" and a "Balik lagi" note on return -
+  never a red badge.
 - Money is a single balance, monthly income, a monthly savings commitment, a list
   of bills with due days, and an expense log. Every number, bill, and transaction
   can be edited or deleted by the user.
+- Expenses keep a two-tap flow: four quick category chips (most used, then
+  default order) open the form with that category already picked, and the last
+  used category is remembered. The amount field stays focused first.
 - An in-app report answers "where did it go?" with this month's total, a 14-day
   bar view, category share, in/out flow, and savings progress. It is a mirror,
-  not a scorecard.
+  not a scorecard. A short, positive 7-day summary sits on top: one sentence
+  plus stamps, active days, and money set aside.
+- A compact `?view=widget` screen shows only "Satu hal dulu" and "Uang aman hari
+  ini" with no tabs, reachable from Atur and a manifest shortcut. It is a web
+  widget view, not an Android home-screen widget - PWAs cannot register native OS
+  widgets - so the app says this plainly instead of pretending.
 - "Safe to spend today" = (balance − unpaid bills this month − savings still owed
   this month) ÷ days left in month. Tapping the number opens the full breakdown;
   monthly income is shown for context only, never added again (it is already in

@@ -97,6 +97,14 @@ const dayNum = await js(`new Date().getDate()`);
 check('strip hari punya lewat/hari ini/sisa', !!strip && strip.today === 1 && strip.past === dayNum - 1 && strip.left === dim - dayNum && strip.total === dim, JSON.stringify(strip));
 check('strip hari punya label tanggal', /tanggal/.test(strip?.label || ''), strip?.label);
 
+const quick = await js(`[...document.querySelectorAll('[data-act="quick-cat"]')].map(b => b.dataset.cat)`);
+check('kategori cepat tampil', quick.length === 4, quick.join(','));
+await js(`document.querySelector('[data-act="quick-cat"][data-cat="Transport"]').click()`);
+await wait(300);
+check('kategori cepat memilih kategori', await js(`document.querySelector('input[name="cat"]').value === 'Transport' && /Catat pengeluaran/.test(document.querySelector('#sheet-title')?.textContent || '')`));
+await js(`document.querySelector('.sheet-close')?.click()`);
+await wait(250);
+
 await js(`document.querySelector('[data-act="add-expense"]').click()`);
 await wait(300);
 await js(`document.querySelector('#exp-amount').value='25000'`);
@@ -125,8 +133,11 @@ check('kebiasaan baru simpan durasi', s.habits[3].mins === 10, `mins=${s.habits[
 const lastMeta = await js(`[...document.querySelectorAll('.habit-meta')].at(-1)?.textContent || ''`);
 check('meta kebiasaan informatif', /0\/7 hari terakhir/.test(lastMeta) && /10 menit/.test(lastMeta), lastMeta);
 
+await js(`Object.defineProperty(navigator, 'vibrate', { value: p => { window.__haptic = p; }, configurable: true })`);
 await js(`document.querySelector('[data-act="toggle-habit"]').click()`);
-await wait(400);
+await wait(120);
+check('haptic + animasi saat selesai', await js(`!!window.__haptic && !!document.querySelector('.habit.just-done, .done-card.fresh')`), await js(`String(window.__haptic)`));
+await wait(320);
 s = await state();
 const tk = await js(`(()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})()`);
 check('centang kebiasaan', !!s.habits[0].log[tk], JSON.stringify(s.habits[0].log));
@@ -148,6 +159,20 @@ await js(`location.reload()`);
 await wait(1200);
 s = await state();
 check('data bertahan setelah reload', s.habits.length === 4 && s.finance.balance === 975000, `habits=${s.habits.length}`);
+
+// a missed yesterday gets a gentle recovery line, not a red warning
+await js(`(()=>{const s=JSON.parse(localStorage.getItem('fokus.v1'));
+  const d=new Date();d.setDate(d.getDate()-2);const p=n=>String(n).padStart(2,'0');
+  const k=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  s.habits[0].log={[k]:true};
+  localStorage.setItem('fokus.v1',JSON.stringify(s));location.reload()})()`);
+await wait(1300);
+const recoverCopy = await js(`document.querySelector('.focus-card p.recover')?.textContent || ''`);
+check('pesan pemulihan setelah streak putus', /Kemarin terlewat/.test(recoverCopy) && /mulai lagi/i.test(recoverCopy), recoverCopy);
+await js(`Object.defineProperty(navigator, 'vibrate', { value: p => { window.__haptic = p; }, configurable: true })`);
+await js(`document.querySelector('.focus-card [data-act="toggle-habit"]').click()`);
+await wait(350);
+check('toast balik lagi setelah jeda', /Balik lagi/.test(await js(`document.querySelector('#toast')?.textContent || ''`)), await js(`document.querySelector('#toast')?.textContent || ''`));
 
 // streak + safe-to-spend math sanity
 const safe = await js(`(()=>{const s=JSON.parse(localStorage.getItem('fokus.v1'));const d=new Date();const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();const left=dim-d.getDate()+1;return Math.max(0,(s.finance.balance-0-Math.max(0,s.finance.savingsTarget))/left)})()`);
@@ -214,6 +239,7 @@ await js(`document.querySelector('[data-act="set-theme"][data-theme="auto"]').cl
 await wait(250);
 const autoNote = await themeText();
 check('deskripsi tema ikut auto', /Ikut HP/.test(autoNote) && /(gelap|terang)/.test(autoNote), autoNote);
+check('pintasan widget ada di Atur', await js(`!!document.querySelector('[data-act="open-widget"]')`));
 
 // edit & delete transaction
 await js(`document.querySelector('[data-tab="money"]').click()`);
@@ -259,6 +285,8 @@ check('hapus tagihan', s.finance.bills.length === 0, `bills=${s.finance.bills.le
 await js(`document.querySelector('[data-tab="stats"]').click()`);
 await wait(500);
 check('tab analitik tampil', await js(`document.querySelectorAll('.stats-card').length >= 4 && !!document.querySelector('.receipt-total')`), await js(`document.querySelectorAll('.stats-card').length + ' kartu'`));
+const weekText = await js(`document.querySelector('.week-card')?.innerText || ''`);
+check('ringkasan mingguan singkat tampil', /Minggu ini/i.test(weekText) && await js(`document.querySelectorAll('.week-stats div').length === 3`), weekText.replace(/\n/g, ' | '));
 
 // zero spending must not leak the chart scale minimum into the label
 await js(`(()=>{const s=JSON.parse(localStorage.getItem('fokus.v1'));s.finance.tx=[];s.finance.balance=500000;s.finance.bills=[];s.finance.savingsTarget=0;localStorage.setItem('fokus.v1',JSON.stringify(s));})()`);
@@ -274,6 +302,20 @@ check('shortcut analitik membuka tab', await js(`document.querySelector('[data-t
 await js(`document.querySelector('[data-tab="today"]').click()`);
 await wait(300);
 check('URL ikut tab aktif', await js(`!new URLSearchParams(location.search).get('tab')`));
+
+// widget-style shortcut: one habit + safe money, no tabs
+await send('Page.navigate', { url: BASE + '?view=widget' });
+await wait(1200);
+check('widget tampil tanpa tab', await js(`!!document.querySelector('.widget') && getComputedStyle(document.querySelector('.topbar')).display === 'none' && getComputedStyle(document.querySelector('.tabs')).display === 'none' && /Uang aman hari ini/i.test(document.querySelector('.widget').innerText)`));
+const widgetHabit = await js(`document.querySelector('.widget [data-act="toggle-habit"]')?.dataset.id || ''`);
+await js(`Object.defineProperty(navigator, 'vibrate', { value: p => { window.__haptic = p; }, configurable: true })`);
+await js(`document.querySelector('.widget [data-act="toggle-habit"]').click()`);
+await wait(350);
+s = await state();
+check('widget bisa centang satu hal', !!widgetHabit && !!(s.habits.find(h => h.id === widgetHabit)?.log || {})[tk], `id=${widgetHabit}`);
+await js(`document.querySelector('[data-act="widget-open"]').click()`);
+await wait(400);
+check('buka fokus dari widget', await js(`!new URLSearchParams(location.search).get('view') && getComputedStyle(document.querySelector('.tabs')).display !== 'none' && !!document.querySelector('.focus-card, .done-card')`));
 
 // habit edit/delete lives behind the pencil menu, not a permanent trash icon
 await js(`document.querySelector('[data-tab="today"]').click()`);

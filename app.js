@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.3';
+  const VERSION = '1.1.4';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -51,7 +51,7 @@
       name: '',
       theme: 'auto',
       habits: [],
-      finance: { balance: 0, income: 0, savingsTarget: 0, bills: [], tx: [] },
+      finance: { balance: 0, income: 0, savingsTarget: 0, bills: [], tx: [], lastCat: 'Makan' },
       reminder: { on: false, time: '20:00', last: null }
     };
   }
@@ -78,6 +78,7 @@
 
   let state = loadState();
   let tab = 'today';
+  let widgetMode = new URLSearchParams(location.search).get('view') === 'widget';
   let justDone = null;
   let sheetLocked = false;
   let sheetCleanup = [];
@@ -114,6 +115,14 @@
       if (h.log && h.log[dateKey(addDays(new Date(), -i))]) n++;
     }
     return n;
+  }
+
+  function missedYesterday(h) {
+    const now = new Date();
+    const today = dateKey(now);
+    const y = dateKey(addDays(now, -1));
+    if (!h.log || h.log[today] || h.log[y]) return false;
+    return Object.keys(h.log).some(k => k < y);
   }
 
   function moneyStats() {
@@ -177,6 +186,72 @@
     return bits.slice(0, 2).join(' ');
   }
 
+  function quickCats() {
+    const counts = {};
+    state.finance.tx.forEach(t => {
+      if (t.type !== 'out' || t.cat === 'Tabungan') return;
+      counts[t.cat] = (counts[t.cat] || 0) + 1;
+    });
+    return CATS.filter(c => c !== 'Tabungan')
+      .map((c, i) => ({ c, i, n: counts[c] || 0 }))
+      .sort((a, b) => b.n - a.n || a.i - b.i)
+      .slice(0, 4)
+      .map(x => x.c);
+  }
+
+  function weekly() {
+    const now = new Date();
+    const f = state.finance;
+    const today = dateKey(now);
+    const start = dateKey(addDays(now, -6));
+    const prevStart = dateKey(addDays(now, -13));
+    const prevEnd = dateKey(addDays(now, -7));
+    const sum = arr => arr.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+    const inRange = (d, a, b) => d >= a && d <= b;
+    const spend = f.tx.filter(t => t.type === 'out' && t.cat !== 'Tabungan');
+    const spendNow = sum(spend.filter(t => inRange(t.date, start, today)));
+    const spendPrev = sum(spend.filter(t => inRange(t.date, prevStart, prevEnd)));
+    const savedNow = sum(f.tx.filter(t => t.type === 'out' && t.cat === 'Tabungan' && inRange(t.date, start, today)));
+    let habitDone = 0;
+    const active = new Set();
+    state.habits.forEach(h => {
+      Object.keys(h.log || {}).forEach(k => {
+        if (inRange(k, start, today)) { habitDone++; active.add(k); }
+      });
+    });
+    return { habitDone, daysActive: active.size, spendNow, spendPrev, savedNow };
+  }
+
+  function weekLine(w) {
+    if (!w.habitDone && !w.spendNow && !w.savedNow) return 'Minggu ini masih tenang. Nggak ada yang harus dikejar.';
+    const bits = [];
+    if (w.habitDone) bits.push(`${w.habitDone} centang`);
+    if (w.daysActive > 1) bits.push(`${w.daysActive} hari ada progres`);
+    if (w.savedNow > 0) bits.push(`${money(w.savedNow)} disisihkan`);
+    if (w.spendPrev > 0 && w.spendNow < w.spendPrev && bits.length < 2) {
+      bits.push(`pengeluaran turun ${money(w.spendPrev - w.spendNow)}`);
+    }
+    if (!bits.length) bits.push(`pengeluaran ${money(w.spendNow)}`);
+    return bits.slice(0, 2).join(' · ') + '.';
+  }
+
+  function weekCard(w) {
+    return `<section class="week-card" aria-label="Ringkasan tujuh hari terakhir">
+      <div class="week-card-head">
+        <div>
+          <p class="eyebrow">Minggu ini</p>
+          <p class="week-line">${esc(weekLine(w))}</p>
+        </div>
+        <span class="week-badge">7 hari</span>
+      </div>
+      <div class="week-stats">
+        <div><b>${w.habitDone}</b><span>centang</span></div>
+        <div><b>${w.daysActive}</b><span>hari ada progres</span></div>
+        <div><b>${money(w.savedNow)}</b><span>disisihkan</span></div>
+      </div>
+    </section>`;
+  }
+
   function effectiveDark() {
     if (state.theme === 'dark') return true;
     if (state.theme === 'light') return false;
@@ -195,7 +270,10 @@
     if (meta) meta.content = effectiveDark() ? '#14150f' : '#e9ebe2';
   }
 
-  function vibrate(ms = 14) { if (navigator.vibrate) navigator.vibrate(ms); }
+  function vibrate(pattern = 14) {
+    if (!navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) { /* some browsers block it */ }
+  }
 
   /* ---------------- topbar ---------------- */
 
@@ -242,7 +320,12 @@
     const s = streak(h);
     const mins = habitMins(h);
     const wk = weekDone(h);
-    const meta = `${s.n ? `${s.n} hari berturut` : `${wk}/7 hari terakhir`} · ${mins} menit`;
+    const miss = missedYesterday(h);
+    const meta = on && s.gaps > 0
+      ? `Balik lagi · ${s.n} hari · ${mins} menit`
+      : miss
+        ? `Kemarin terlewat · mulai lagi · ${mins} menit`
+        : `${s.n ? `${s.n} hari berturut` : `${wk}/7 hari terakhir`} · ${mins} menit`;
     return `<li class="habit-li">
       <button class="habit" data-act="toggle-habit" data-id="${h.id}" aria-pressed="${on}">
         <span class="stamp"><svg class="ico"><use href="#i-${esc(h.icon || 'sparkle')}"></use></svg></span>
@@ -261,13 +344,14 @@
     const s = streak(h);
     const mins = habitMins(h);
     const wk = weekDone(h);
+    const recover = missedYesterday(h);
     return `<section class="focus-card">
       <div class="focus-top">
         <p class="eyebrow" style="margin:0">Satu hal dulu</p>
         <span class="mono small muted">${s.n ? s.n + ' hari' : wk + '/7 hari'}</span>
       </div>
       <h3>${esc(h.title)}</h3>
-      <p>Cuma ini. Sisanya nanti, kalau sempat.</p>
+      <p${recover ? ' class="recover"' : ''}>${recover ? 'Kemarin terlewat. Hari ini mulai lagi — satu centang cukup.' : 'Cuma ini. Sisanya nanti, kalau sempat.'}</p>
       <div class="focus-actions">
         <button class="btn primary" data-act="toggle-habit" data-id="${h.id}">
           <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
@@ -301,13 +385,13 @@
              </button></div>
            </div>`
         : focus ? focusCard(focus)
-        : `<section class="done-card">
+        : `<section class="done-card${justDone ? ' fresh' : ''}">
              <div class="big-check"><svg class="ico"><use href="#i-check"></use></svg></div>
              <h2 class="block-title" style="margin:0 0 4px">Hari ini beres.</h2>
              <p class="small muted" style="margin:0">${done} dari ${total} selesai. Tutup app-nya, hidup sedikit di luar layar.</p>
            </section>`}
       ${missed ? `<div class="note" style="margin-bottom:20px">
-        <strong>Kemarin bolong.</strong> Nggak apa-apa. Hari ini mulai lagi — satu centang cukup.
+        <strong>Kemarin terlewat.</strong> Nggak apa-apa. Hari ini mulai lagi — satu centang cukup.
       </div>` : ''}
       <section>
         <div class="section-head">
@@ -392,7 +476,11 @@
         <button class="btn primary" data-act="add-expense"><svg class="ico sm"><use href="#i-plus"></use></svg>Catat keluar</button>
         <button class="btn ghost" data-act="add-income">Uang masuk</button>
       </div>
-      <p class="hint" style="margin:0 0 6px">Dua tap. Nggak perlu rapi.</p>
+      <div class="quick-row" role="group" aria-label="Kategori cepat">
+        <span class="quick-label">Cepat</span>
+        ${quickCats().map(c => `<button class="chip quick" data-act="quick-cat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+      </div>
+      <p class="hint" style="margin:8px 0 6px">Dua tap: pilih kategori, isi angka, simpan. Nggak perlu rapi.</p>
 
       <section class="section">
         <div class="section-head">
@@ -424,8 +512,9 @@
   function renderStats() {
     const a = analytics();
     const f = state.finance;
+    const w = weekly();
     if (!f.tx.length && !f.balance) {
-      return `<div class="note" style="margin:20px 0 16px">
+      return `${weekCard(w)}<div class="note" style="margin:20px 0 16px">
         <strong>Belum ada pola.</strong>
         Analitik muncul setelah ada beberapa catatan uang. Mulai dari satu pengeluaran hari ini.
         <div class="btn-row" style="margin-top:14px">
@@ -466,6 +555,7 @@
       : `<p class="small muted" style="margin:0">Belum ada pengeluaran bulan ini.</p>`;
 
     return `
+      ${weekCard(w)}
       <section class="receipt" aria-label="Ringkasan analitik bulan ini">
         <div class="receipt-head"><span>Laporan bulan ini</span><span>${esc(monthLabel)}</span></div>
         <p class="receipt-label">Keluar bulan ini</p>
@@ -599,6 +689,15 @@
       </section>
 
       <section class="section">
+        <p class="eyebrow">Layar utama</p>
+        <div class="setting">
+          <div class="setting-main"><b>Widget ringkas</b><span>Satu hal dulu &amp; uang aman, tanpa buka semua tab.</span></div>
+          <button class="btn sm" data-act="open-widget">Buka</button>
+        </div>
+        <p class="hint">Buka tampilan ini, lalu Chrome ⋮ → Tambahkan ke layar utama. Widget OS asli belum didukung PWA.</p>
+      </section>
+
+      <section class="section">
         <p class="eyebrow">Data</p>
         <p class="small muted" style="margin:0 0 12px">Semua ada di HP ini. Ekspor sesekali biar aman.</p>
         <div class="btn-row">
@@ -624,6 +723,45 @@
       </section>`;
   }
 
+  /* ---------------- widget view ---------------- */
+
+  function renderWidget() {
+    const now = new Date();
+    const tk = dateKey(now);
+    const total = state.habits.length;
+    const done = state.habits.filter(h => h.log && h.log[tk]).length;
+    const focus = state.habits.find(h => !(h.log && h.log[tk]));
+    const m = moneyStats();
+    const s = focus ? streak(focus) : { n: 0 };
+    const mins = focus ? habitMins(focus) : 0;
+    const recover = focus ? missedYesterday(focus) : false;
+    return `<div class="widget">
+      <div class="widget-top">
+        <span class="wordmark">Fokus<span>.</span></span>
+        <span class="widget-date">${esc(shortDate(now))}</span>
+      </div>
+      <section class="widget-card">
+        ${focus ? `
+          <h1 class="widget-title">${esc(focus.title)}</h1>
+          <p class="widget-meta">${recover ? 'Kemarin terlewat. Hari ini mulai lagi.' : `Satu hal dulu · ${mins} menit · ${s.n ? s.n + ' hari' : 'mulai hari ini'}`}</p>
+          <button class="btn primary widget-check" data-act="toggle-habit" data-id="${focus.id}">
+            <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
+          </button>` : `
+          <h1 class="widget-title">${total ? 'Hari ini beres.' : 'Belum ada kebiasaan.'}</h1>
+          <p class="widget-meta">${total ? `${done}/${total} selesai. Nggak harus lebih.` : 'Mulai satu, dua menit cukup.'}</p>
+          <button class="btn ghost widget-check" data-act="widget-today">
+            <svg class="ico sm"><use href="#i-sparkle"></use></svg>${total ? 'Lihat hari ini' : 'Mulai satu'}
+          </button>`}
+      </section>
+      <button class="widget-money" data-act="widget-money" aria-label="Uang aman hari ini ${money(m.safe)}. Buka tab uang.">
+        <span class="eyebrow" style="margin:0 0 2px">Uang aman hari ini</span>
+        <strong class="widget-amount"><span class="cur">Rp</span>${numFmt.format(Math.round(m.safe))}</strong>
+        <span class="widget-foot">Sisa jatah ${money(Math.max(0, m.leftToday))} · ${m.left} hari lagi</span>
+      </button>
+      <button class="widget-open" data-act="widget-open">Buka Fokus <svg class="ico sm"><use href="#i-arrow-right"></use></svg></button>
+    </div>`;
+  }
+
   /* ---------------- render ---------------- */
 
   function render() {
@@ -631,8 +769,10 @@
     renderTopbar();
     const view = $('#view');
     const scroll = view.scrollTop;
-    view.classList.toggle('settings-view', tab === 'settings');
-    view.innerHTML = tab === 'today' ? renderToday() : tab === 'money' ? renderMoney() : tab === 'stats' ? renderStats() : renderSettings();
+    document.body.classList.toggle('widget-mode', widgetMode);
+    document.title = widgetMode ? 'Fokus — satu hal & uang' : 'Fokus — kebiasaan & uang';
+    view.classList.toggle('settings-view', !widgetMode && tab === 'settings');
+    view.innerHTML = widgetMode ? renderWidget() : tab === 'today' ? renderToday() : tab === 'money' ? renderMoney() : tab === 'stats' ? renderStats() : renderSettings();
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
     view.scrollTop = scroll;
     if (justDone) {
@@ -774,7 +914,8 @@
 
   /* ---------------- sheets: money ---------------- */
 
-  function openExpenseSheet() {
+  function openExpenseSheet(cat) {
+    const picked = CATS.includes(cat) ? cat : (CATS.includes(state.finance.lastCat) ? state.finance.lastCat : 'Makan');
     openSheet(`
       ${sheetHead('Catat pengeluaran', 'Angka dulu, detail belakangan.')}
       <form data-form="expense">
@@ -782,10 +923,10 @@
           <span class="cur">Rp</span>
           <input id="exp-amount" name="amount" inputmode="numeric" placeholder="0" autocomplete="off" autofocus required>
         </div>
-        <input type="hidden" name="cat" value="Makan">
+        <input type="hidden" name="cat" value="${esc(picked)}">
         <p class="label">Buat apa</p>
         <div class="chips" style="margin-bottom:14px">
-          ${CATS.map(c => `<button type="button" class="chip" data-act="pick-cat" data-cat="${c}" aria-pressed="${c === 'Makan'}">${c}</button>`).join('')}
+          ${CATS.map(c => `<button type="button" class="chip" data-act="pick-cat" data-cat="${c}" aria-pressed="${c === picked}">${c}</button>`).join('')}
         </div>
         <div class="chips" style="margin-bottom:14px">
           ${[10000, 20000, 50000].map(v => `<button type="button" class="chip mono" data-act="quick-amt" data-amt="${v}">+${numFmt.format(v)}</button>`).join('')}
@@ -1034,19 +1175,26 @@
     if (!h) return;
     const tk = dateKey();
     h.log = h.log || {};
-    if (h.log[tk]) { delete h.log[tk]; justDone = null; }
-    else { h.log[tk] = true; justDone = id; vibrate(16); }
+    const wasOn = !!h.log[tk];
+    const recover = !wasOn && missedYesterday(h);
+    if (wasOn) { delete h.log[tk]; justDone = null; }
+    else { h.log[tk] = true; justDone = id; }
     save();
-    render();
     const done = state.habits.filter(x => x.log && x.log[tk]).length;
-    if (done === state.habits.length && state.habits.length > 0) toast('Semua beres. Nggak harus lebih.');
+    const allDone = state.habits.length > 0 && done === state.habits.length;
+    vibrate(wasOn ? 8 : allDone ? [14, 36, 14, 36, 22] : [12, 24, 16]);
+    render();
+    if (allDone) toast('Semua beres. Nggak harus lebih.');
+    else if (recover) toast('Balik lagi. Itu yang penting.');
   }
 
   function addExpense(form) {
     const amount = Number(digits(form.elements.amount.value));
     if (!amount) { form.elements.amount.focus(); return; }
     const tk = dateKey();
-    state.finance.tx.unshift({ id: uid(), date: tk, time: timeKey(), type: 'out', cat: form.elements.cat.value || 'Lain', amount, note: form.elements.note.value.trim() });
+    const cat = form.elements.cat.value || 'Makan';
+    state.finance.lastCat = cat;
+    state.finance.tx.unshift({ id: uid(), date: tk, time: timeKey(), type: 'out', cat, amount, note: form.elements.note.value.trim() });
     state.finance.balance = (Number(state.finance.balance) || 0) - amount;
     save(); closeSheet(); render(); vibrate();
     toast(`${money(amount)} tercatat.`);
@@ -1072,6 +1220,21 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
+  function goFull(nextTab = 'today') {
+    widgetMode = false;
+    tab = nextTab;
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('view');
+      if (nextTab === 'today') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', nextTab);
+      history.replaceState(null, '', url);
+    } catch (e) { /* file:// might block */ }
+    const v = $('#view');
+    if (v) v.scrollTop = 0;
+    render();
+  }
+
   /* ---------------- events ---------------- */
 
   document.addEventListener('click', ev => {
@@ -1081,8 +1244,10 @@
     const tabBtn = ev.target.closest('[data-tab]');
     if (tabBtn) {
       tab = tabBtn.dataset.tab;
+      widgetMode = false;
       try {
         const url = new URL(location.href);
+        url.searchParams.delete('view');
         if (tab === 'today') url.searchParams.delete('tab');
         else url.searchParams.set('tab', tab);
         history.replaceState(null, '', url);
@@ -1159,16 +1324,34 @@
         const hidden = $('input[name="cat"]');
         if (hidden) hidden.value = el.dataset.cat;
         el.closest('.chips').querySelectorAll('[data-act="pick-cat"]').forEach(b => b.setAttribute('aria-pressed', b === el ? 'true' : 'false'));
+        vibrate(6);
         break;
       }
       case 'quick-amt': {
         const input = $('#exp-amount');
         if (input) input.value = Number(digits(input.value)) + Number(el.dataset.amt);
+        vibrate(6);
         break;
       }
+      case 'quick-cat': openExpenseSheet(el.dataset.cat); break;
       case 'add-expense': openExpenseSheet(); break;
       case 'add-income': openIncomeSheet(); break;
       case 'money-setup': openMoneySetup(); break;
+      case 'open-widget': {
+        widgetMode = true;
+        try {
+          const url = new URL(location.href);
+          url.searchParams.set('view', 'widget');
+          url.searchParams.delete('tab');
+          history.replaceState(null, '', url);
+        } catch (e) { /* file:// might block */ }
+        $('#view').scrollTop = 0;
+        render();
+        break;
+      }
+      case 'widget-open':
+      case 'widget-today': goFull('today'); break;
+      case 'widget-money': goFull('money'); break;
       case 'add-bill': openBillSheet(); break;
       case 'open-bill': openBillSheet(id); break;
       case 'open-tx': openTxSheet(id); break;

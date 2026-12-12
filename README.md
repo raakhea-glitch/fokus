@@ -4,17 +4,22 @@ Kartu kebiasaan + catatan uang harian, dalam satu PWA kecil. Offline, tanpa akun
 tanpa server. Dibuat untuk satu orang dengan ADHD: satu layar, satu hal, satu angka.
 
 - **Hari ini** — satu kebiasaan fokus, cap satu tap, week strip yang memaafkan
-  dengan label Sen/Sel/Rab dan legenda. Timer ikut durasi kebiasaan: pilih
-  2/5/10/15 menit, atau ketik "Rapikan kamar 5 menit" di nama biar otomatis
-  5 menit. Pencil di baris kebiasaan membuka ubah/hapus.
+  dengan label Sen/Sel/Rab dan legenda. Cap memberi getar pendek + animasi.
+  Kalau kemarin terlewat, muncul "Kemarin terlewat, hari ini mulai lagi" tanpa
+  badge merah. Timer ikut durasi kebiasaan: pilih 2/5/10/15 menit, atau ketik
+  "Rapikan kamar 5 menit" di nama biar otomatis 5 menit. Pencil di baris
+  kebiasaan membuka ubah/hapus.
 - **Uang** — angka "uang aman hari ini" yang bisa diketuk untuk rincian
   (saldo − tagihan − tabungan) ÷ sisa hari, strip hari bulan ini, catat
-  keluar/masuk, tagihan bulanan. Ketuk transaksi atau tagihan untuk ubah/hapus;
-  tombol **Riwayat** membuka catatan lama.
+  keluar/masuk, tagihan bulanan. Kategori cepat (Makan/Transport/Jajan/Belanja)
+  membuka form dengan kategori sudah terpilih; dua tap tetap. Ketuk transaksi
+  atau tagihan untuk ubah/hapus; tombol **Riwayat** membuka catatan lama.
 - **Laporan** — laporan bulan ini: total keluar, grafik 14 hari, ke mana uang pergi,
-  arus masuk/keluar, dan progres tabungan. Kalau 14 hari masih nol, hari tertinggi
-  tampil "–", bukan Rp 1.
-- **Atur** — nama, pengingat, tema (deskripsi ikut pilihan), ekspor/impor, install.
+  arus masuk/keluar, dan progres tabungan. Di atasnya ada ringkasan 7 hari
+  terakhir yang singkat dan positif (centang, hari ada progres, disisihkan).
+  Kalau 14 hari masih nol, hari tertinggi tampil "–", bukan Rp 1.
+- **Atur** — nama, pengingat, tema (deskripsi ikut pilihan), ekspor/impor, install,
+  dan pintasan **widget ringkas** (`?view=widget`).
 
 ## Jalankan di komputer
 
@@ -35,6 +40,9 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 2. Menu **⋮ → Install app** (atau tombol **Install** di tab **Atur** kalau muncul).
 3. Ikon Fokus masuk ke home screen; app terbuka tanpa address bar.
 4. Setelah dibuka sekali, app tetap jalan tanpa internet.
+5. Untuk **widget ringkas**, buka **Atur → Widget ringkas**, lalu Chrome
+   **⋮ → Tambahkan ke layar utama**. Android belum mendukung widget OS asli
+   untuk PWA; pintasan ini membuka tampilan satu hal + uang aman tanpa tab.
 
 > Pengingat harian hanya muncul saat app dibuka setelah jam yang dipilih —
 > bukan alarm latar. Ini disengaja: tidak ada server, tidak ada push.
@@ -62,7 +70,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 | `app.css` | Semua token, layout, komponen |
 | `app.js` | State, streak, matematika uang, analitik, render, aksi, sheet, timer |
 | `manifest.webmanifest` | Metadata install + shortcut |
-| `sw.js` | Cache-first app shell, versi `fokus-v1.1.3` |
+| `sw.js` | Cache-first app shell, versi `fokus-v1.1.4` |
 | `vercel.json` | Header cache untuk SW/manifest/font, clean URLs |
 | `icons/` | 192, 512, maskable 512, apple-touch 180 |
 | `assets/fonts/` | Bricolage Grotesque, Gantari, JetBrains Mono (self-hosted) |
@@ -75,7 +83,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 ```powershell
 node --check app.js
 node --check sw.js
-node tools/test.mjs      # 57 cek alur utama (termasuk edit/hapus, analitik, timer, reset)
+node tools/test.mjs      # 67 cek alur utama (termasuk edit/hapus, analitik, timer, reset)
 node tools/offline.mjs   # manifest, SW, cache, reload offline
 node tools/shoot.mjs     # screenshot ke tools/review
 ```

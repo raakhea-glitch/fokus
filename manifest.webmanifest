@@ -19,7 +19,8 @@
   ],
   "shortcuts": [
     { "name": "Catat pengeluaran", "short_name": "Pengeluaran", "url": "./?tab=money", "description": "Langsung ke tab uang" },
-    { "name": "Lihat analitik", "short_name": "Analitik", "url": "./?tab=stats", "description": "Pola uang bulan ini" },
+    { "name": "Laporan", "short_name": "Laporan", "url": "./?tab=stats", "description": "Pola uang bulan ini" },
+    { "name": "Widget: satu hal & uang", "short_name": "Widget", "url": "./?view=widget", "description": "Tampilan ringkas untuk layar utama" },
     { "name": "Hari ini", "short_name": "Hari ini", "url": "./?tab=today" }
   ]
 }

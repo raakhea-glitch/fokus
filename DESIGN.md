@@ -61,10 +61,13 @@ jatah. Tidak dipakai sebagai dekorasi.
   Hari ini" tampil di bawah strip.
 - **Focus card** — "Satu hal dulu": satu kebiasaan yang belum selesai + tombol
   cap + tombol "Coba N menit" sesuai durasi kebiasaan. Hanya satu, tidak pernah
-  daftar. Tombol tidak memakai label "2 menit" telanjang.
+  daftar. Tombol tidak memakai label "2 menit" telanjang. Kalau kemarin
+  terlewat, kalimat pendamping berubah jadi "Kemarin terlewat. Hari ini mulai
+  lagi." — tanpa warna peringatan dan tanpa menyalahkan.
 - **Baris kebiasaan** — cap satu tap, lalu pencil kecil 44px di kanan untuk
   membuka sheet ubah (nama, ikon, timer) dan hapus. Tidak ada ikon sampah
-  permanen di baris; hapus selalu lewat konfirmasi.
+  permanen di baris; hapus selalu lewat konfirmasi. Meta menampilkan streak,
+  "Kemarin terlewat · mulai lagi", atau "Balik lagi" setelah jeda.
 - **Timer** — pilihan 2/5/10/15 menit saat membuat kebiasaan; angka di judul
   ("Baca 10 menit") ikut terbaca. Timer besar mono, tombol jeda/ulang memakai
   durasi yang sama.
@@ -74,8 +77,13 @@ jatah. Tidak dipakai sebagai dekorasi.
   yang bisa diketuk untuk sheet rincian (saldo − tagihan − tabungan) ÷ sisa hari;
   strip hari bulan ini dengan tiga keadaan (lewat, hari ini, sisa) plus legenda,
   garis putus, rincian saldo/masuk/keluar/tagihan/tabungan.
+- **Kategori cepat** — di bawah aksi Uang, empat chip kategori yang paling sering
+  dipakai membuka form pengeluaran dengan kategori sudah terpilih. Tetap dua tap:
+  kategori lalu simpan; angka tetap autofocus.
 - **Laporan** — struk bulan ini + grafik batang 14 hari (hari ini accent), track
-  kategori, arus masuk/keluar, meter tabungan, satu "catatan pola". Bila semua
+  kategori, arus masuk/keluar, meter tabungan, satu "catatan pola". Di atasnya
+  **ringkasan 7 hari**: satu kalimat positif + tiga angka (centang, hari ada
+  progres, disisihkan), bergaya struk dengan garis putus. Bila semua
   pengeluaran 14 hari nol, label hari tertinggi tampil "–", bukan nilai skala.
   Kartu tetap bergaya kertas & garis, bukan kartu dashboard generik.
 - **Baris bisa diubah** — transaksi dan tagihan dibuka dari barisnya sendiri;

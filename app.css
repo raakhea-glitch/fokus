@@ -189,6 +189,7 @@ h2.block-title{
   font-size:25px;line-height:1.15;margin:12px 0 4px;position:relative;
 }
 .focus-card p{margin:0 0 16px;position:relative;color:var(--ink-2);font-size:14.5px}
+.focus-card p.recover{color:var(--ink);font-weight:700}
 .focus-actions{display:flex;flex-wrap:wrap;gap:10px;position:relative}
 .focus-actions .btn{flex:1 1 145px;white-space:nowrap;padding:0 14px;font-size:15px}
 
@@ -216,6 +217,8 @@ h2.block-title{
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-row{display:flex;gap:10px}
 .btn-row .btn{flex:1}
+.quick-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.quick-label{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
 .text-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:38px;padding:0 12px;
@@ -330,6 +333,8 @@ h2.block-title{
   display:grid;place-items:center;margin-bottom:14px;transform:rotate(-6deg);
 }
 .done-card .big-check .ico{width:26px;height:26px;stroke-width:2.6}
+.done-card.fresh .big-check{animation:stampIn .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes stampIn{0%{transform:scale(.55) rotate(10deg);opacity:.35}62%{transform:scale(1.09) rotate(-9deg)}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 
 /* ---------- receipt ---------- */
 
@@ -457,6 +462,25 @@ h2.block-title{
 
 /* ---------- analytics ---------- */
 
+.week-card{
+  margin:0 0 18px;padding:16px 16px 14px;
+  border:1px solid var(--rule);border-radius:var(--r);
+  background:var(--paper-2);box-shadow:0 1px 0 var(--rule);
+}
+.week-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.week-card .eyebrow{margin:0 0 5px}
+.week-line{font-family:var(--display);font-weight:700;font-size:17.5px;line-height:1.35;letter-spacing:-.025em;margin:0;text-wrap:pretty}
+.week-badge{
+  flex:none;font-family:var(--mono);font-size:11px;letter-spacing:.04em;
+  color:var(--ink-3);border:1px solid var(--rule-strong);border-radius:999px;padding:3px 8px;
+}
+.week-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  border-top:1px dashed var(--rule-strong);margin-top:14px;padding-top:12px;
+}
+.week-stats b{display:block;font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.week-stats span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.3;margin-top:2px}
+
 .stats-card{
   background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);
   padding:16px 16px 14px;margin:0 0 14px;box-shadow:0 1px 0 var(--rule);
@@ -544,6 +568,9 @@ h2.block-title{
 .chip:active{transform:scale(.97)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .chip .ico{width:17px;height:17px}
+.chip.quick{min-height:40px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink-2);background:var(--paper-2)}
+.chip.quick:hover{color:var(--ink);border-color:var(--ink-3)}
+.chip.quick:active{transform:scale(.97)}
 .mins-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .mins-grid .chip{justify-content:center;width:100%;min-height:44px}
 
@@ -627,6 +654,47 @@ h2.block-title{
 }
 .onboard-copy{color:var(--ink-2);font-size:14.5px;margin:0 0 20px}
 .skip-row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
+
+/* ---------- widget view ---------- */
+
+body.widget-mode .topbar,body.widget-mode .tabs{display:none}
+body.widget-mode .view{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
+}
+.widget{display:flex;flex-direction:column;gap:14px;width:100%}
+.widget-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:2px}
+.widget-date{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink-3)}
+.widget-card{
+  border:1px solid var(--rule);border-radius:var(--r);background:var(--paper-2);
+  padding:20px 18px 18px;box-shadow:0 1px 0 var(--rule);
+}
+.widget-title{
+  font-family:var(--display);font-weight:700;font-size:clamp(24px,7vw,32px);
+  line-height:1.06;letter-spacing:-.04em;margin:6px 0 6px;overflow-wrap:anywhere;
+}
+.widget-meta{font-size:13.5px;color:var(--ink-3);margin:0 0 16px;line-height:1.4;text-wrap:pretty}
+.widget-check{width:100%;min-height:50px}
+.widget-money{
+  display:block;width:100%;text-align:left;color:var(--ink);cursor:pointer;
+  border:1px solid var(--rule);border-radius:var(--r);background:transparent;
+  padding:16px 18px;transition:background .15s,border-color .15s;
+}
+.widget-money:hover{background:var(--accent-soft);border-color:var(--rule-strong)}
+.widget-money .eyebrow{margin:0 0 2px}
+.widget-amount{
+  display:block;font-family:var(--mono);font-weight:700;font-size:clamp(30px,8vw,38px);
+  letter-spacing:-.045em;line-height:1.08;font-variant-numeric:tabular-nums;
+}
+.widget-amount .cur{font-size:.44em;letter-spacing:0;color:var(--ink-3);margin-right:6px;vertical-align:.46em}
+.widget-foot{display:block;font-size:12px;color:var(--ink-3);margin-top:5px}
+.widget-open{
+  align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:0 14px;border:0;background:none;color:var(--ink-2);
+  font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+}
+.widget-open:hover{color:var(--ink)}
+.widget-open .ico{width:15px;height:15px;stroke-width:2.2}
 
 /* ---------- responsive ---------- */
 

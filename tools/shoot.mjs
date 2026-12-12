@@ -180,6 +180,12 @@ await shot('stats-light-bottom.png');
 await evalJs(`document.querySelector('#view').scrollTop = 0`);
 await new Promise(r => setTimeout(r, 200));
 
+await send('Page.navigate', { url: BASE + '?view=widget' });
+await new Promise(r => setTimeout(r, 1200));
+await shot('widget.png');
+await send('Page.navigate', { url: BASE + '?tab=stats' });
+await new Promise(r => setTimeout(r, 1100));
+
 await evalJs(`document.querySelector('[data-tab="settings"]').click()`);
 await new Promise(r => setTimeout(r, 500));
 await shot('settings-light.png');
