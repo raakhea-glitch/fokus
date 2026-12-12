@@ -72,6 +72,20 @@ await js(`document.querySelector('[data-tab="money"]').click()`);
 await wait(300);
 check('uang aman tampil', /Rp\s?[\d.]+/.test(await js(`document.querySelector('.receipt-total').textContent`)));
 
+await js(`document.querySelector('[data-act="safe-info"]').click()`);
+await wait(350);
+const safeSheet = await js(`({ title: document.querySelector('#sheet-title')?.textContent || '', text: document.querySelector('#sheet')?.innerText || '' })`);
+check('rincian uang aman kebuka', /Cara hitung uang aman/.test(safeSheet.title) && /Saldo sekarang/.test(safeSheet.text) && /÷/.test(safeSheet.text), safeSheet.title);
+check('rincian sebut pemasukan sebagai info', /Pemasukan bulan ini|Belum ada pemasukan/.test(safeSheet.text) && /bukan tambahan|sisa bulan lalu/.test(safeSheet.text));
+await js(`document.querySelector('#sheet .sheet-close')?.click()`);
+await wait(250);
+
+const strip = await js(`(()=>{const m=document.querySelector('.meter.days');return m?{past:m.querySelectorAll('i.past').length,today:m.querySelectorAll('i.today').length,left:m.querySelectorAll('i.left').length,total:m.querySelectorAll('i').length,label:m.getAttribute('aria-label')||''}:null})()`);
+const dim = await js(`(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()})()`);
+const dayNum = await js(`new Date().getDate()`);
+check('strip hari punya lewat/hari ini/sisa', !!strip && strip.today === 1 && strip.past === dayNum - 1 && strip.left === dim - dayNum && strip.total === dim, JSON.stringify(strip));
+check('strip hari punya label tanggal', /tanggal/.test(strip?.label || ''), strip?.label);
+
 await js(`document.querySelector('[data-act="add-expense"]').click()`);
 await wait(300);
 await js(`document.querySelector('#exp-amount').value='25000'`);
@@ -176,6 +190,17 @@ await wait(1200);
 s = await state();
 const theme = await js(`document.documentElement.dataset.theme`);
 check('tema tersimpan setelah reload', s.theme === 'dark' && theme === 'dark', `${s.theme}/${theme}`);
+const themeText = () => js(`[...document.querySelectorAll('.setting-main')].find(el => el.querySelector('b')?.textContent === 'Tema')?.querySelector('span')?.textContent || ''`);
+const darkNote = await themeText();
+check('deskripsi tema ikut gelap', /Selalu gelap/.test(darkNote), darkNote);
+await js(`document.querySelector('[data-act="set-theme"][data-theme="light"]').click()`);
+await wait(250);
+const lightNote = await themeText();
+check('deskripsi tema ikut terang', /Selalu terang/.test(lightNote), lightNote);
+await js(`document.querySelector('[data-act="set-theme"][data-theme="auto"]').click()`);
+await wait(250);
+const autoNote = await themeText();
+check('deskripsi tema ikut auto', /Ikut HP/.test(autoNote) && /(gelap|terang)/.test(autoNote), autoNote);
 
 // edit & delete transaction
 await js(`document.querySelector('[data-tab="money"]').click()`);
@@ -222,6 +247,13 @@ await js(`document.querySelector('[data-tab="stats"]').click()`);
 await wait(500);
 check('tab analitik tampil', await js(`document.querySelectorAll('.stats-card').length >= 4 && !!document.querySelector('.receipt-total')`), await js(`document.querySelectorAll('.stats-card').length + ' kartu'`));
 
+// zero spending must not leak the chart scale minimum into the label
+await js(`(()=>{const s=JSON.parse(localStorage.getItem('fokus.v1'));s.finance.tx=[];s.finance.balance=500000;s.finance.bills=[];s.finance.savingsTarget=0;localStorage.setItem('fokus.v1',JSON.stringify(s));})()`);
+await send('Page.navigate', { url: BASE + '?tab=stats' });
+await wait(1200);
+const zeroHint = await js(`[...document.querySelectorAll('.stats-card .hint')].map(e => e.textContent).join(' | ')`);
+check('hari tertinggi nol tampil –', /hari tertinggi\s+–/.test(zeroHint), zeroHint);
+
 // shortcut URL + tab sync
 await send('Page.navigate', { url: BASE + '?tab=stats' });
 await wait(1200);
@@ -229,6 +261,21 @@ check('shortcut analitik membuka tab', await js(`document.querySelector('[data-t
 await js(`document.querySelector('[data-tab="today"]').click()`);
 await wait(300);
 check('URL ikut tab aktif', await js(`!new URLSearchParams(location.search).get('tab')`));
+
+// reset is two-step and data survives the first confirmation
+await js(`document.querySelector('[data-tab="settings"]').click()`);
+await wait(300);
+await js(`document.querySelector('[data-act="reset"]').click()`);
+await wait(300);
+check('reset konfirmasi langkah 1', /Mulai dari nol/.test(await js(`document.querySelector('#sheet-title')?.textContent || ''`)));
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(350);
+const stillThere = await state();
+check('reset konfirmasi langkah 2', /Hapus semuanya/.test(await js(`document.querySelector('#sheet-title')?.textContent || ''`)) && stillThere.finance.balance === 500000, `bal=${stillThere.finance.balance}`);
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(500);
+s = await state();
+check('reset selesai & onboarding lagi', s.onboarded === false && s.habits.length === 0 && s.finance.balance === 0 && await js(`!!document.querySelector('#sheet .onboard')`), `onboarded=${s.onboarded} habits=${s.habits.length}`);
 
 const failed = results.filter(r => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} tes lulus`);

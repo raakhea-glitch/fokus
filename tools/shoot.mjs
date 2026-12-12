@@ -134,6 +134,12 @@ await new Promise(r => setTimeout(r, 500));
 await shot('money-light.png');
 await full('money-light-full.png');
 
+await evalJs(`document.querySelector('[data-act="safe-info"]')?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-safe.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
+
 await evalJs(`[...document.querySelectorAll('[data-act="open-tx"]')].find(b => b.textContent.includes('12.000'))?.click()`);
 await new Promise(r => setTimeout(r, 500));
 await shot('sheet-tx.png');
@@ -165,6 +171,11 @@ await new Promise(r => setTimeout(r, 200));
 await evalJs(`document.querySelector('[data-tab="settings"]').click()`);
 await new Promise(r => setTimeout(r, 500));
 await shot('settings-light.png');
+await evalJs(`document.querySelector('#view').scrollTop = 9999`);
+await new Promise(r => setTimeout(r, 400));
+await shot('settings-light-bottom.png');
+await evalJs(`document.querySelector('#view').scrollTop = 0`);
+await new Promise(r => setTimeout(r, 200));
 
 await evalJs(`document.querySelector('[data-tab="money"]').click()`);
 await new Promise(r => setTimeout(r, 300));

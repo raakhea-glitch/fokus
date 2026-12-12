@@ -6,12 +6,14 @@ tanpa server. Dibuat untuk satu orang dengan ADHD: satu layar, satu hal, satu an
 - **Hari ini** — satu kebiasaan fokus, cap satu tap, week strip yang memaafkan.
   Timer ikut durasi kebiasaan: pilih 2/5/10/15 menit, atau ketik "Rapikan kamar
   5 menit" di nama biar otomatis 5 menit.
-- **Uang** — angka "uang aman hari ini", catat keluar/masuk, tagihan bulanan.
-  Ketuk transaksi atau tagihan untuk ubah/hapus; tombol **Riwayat** membuka
-  catatan lama.
+- **Uang** — angka "uang aman hari ini" yang bisa diketuk untuk rincian
+  (saldo − tagihan − tabungan) ÷ sisa hari, strip hari bulan ini, catat
+  keluar/masuk, tagihan bulanan. Ketuk transaksi atau tagihan untuk ubah/hapus;
+  tombol **Riwayat** membuka catatan lama.
 - **Lihat** — laporan bulan ini: total keluar, grafik 14 hari, ke mana uang pergi,
-  arus masuk/keluar, dan progres tabungan.
-- **Atur** — nama, pengingat, tema, ekspor/impor, install.
+  arus masuk/keluar, dan progres tabungan. Kalau 14 hari masih nol, hari tertinggi
+  tampil "–", bukan Rp 1.
+- **Atur** — nama, pengingat, tema (deskripsi ikut pilihan), ekspor/impor, install.
 
 ## Jalankan di komputer
 
@@ -49,7 +51,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 - Semua data di `localStorage` HP ini, kunci `fokus.v1`.
 - **Atur → Ekspor** menghasilkan `fokus-backup-YYYY-MM-DD.json`.
 - **Atur → Impor** mengganti data yang ada (konfirmasi dulu).
-- **Mulai dari nol** menghapus semuanya, lalu membuka onboarding lagi.
+- **Mulai dari nol** menghapus semuanya lewat dua konfirmasi, lalu membuka onboarding lagi.
 
 ## Isi folder
 
@@ -59,7 +61,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 | `app.css` | Semua token, layout, komponen |
 | `app.js` | State, streak, matematika uang, analitik, render, aksi, sheet, timer |
 | `manifest.webmanifest` | Metadata install + shortcut |
-| `sw.js` | Cache-first app shell, versi `fokus-v1.1.1` |
+| `sw.js` | Cache-first app shell, versi `fokus-v1.1.2` |
 | `vercel.json` | Header cache untuk SW/manifest/font, clean URLs |
 | `icons/` | 192, 512, maskable 512, apple-touch 180 |
 | `assets/fonts/` | Bricolage Grotesque, Gantari, JetBrains Mono (self-hosted) |
@@ -72,7 +74,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 ```powershell
 node --check app.js
 node --check sw.js
-node tools/test.mjs      # 34 cek alur utama (termasuk edit/hapus, analitik, timer)
+node tools/test.mjs      # 45 cek alur utama (termasuk edit/hapus, analitik, timer, reset)
 node tools/offline.mjs   # manifest, SW, cache, reload offline
 node tools/shoot.mjs     # screenshot ke tools/review
 ```

@@ -65,11 +65,14 @@ jatah. Tidak dipakai sebagai dekorasi.
   durasi yang sama.
 - **Stamp** — lingkaran 44px; selesai = isi accent, ikon `accent-ink`, rotasi −7°,
   animasi `press` 420ms.
-- **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`,
-  meter 20 segmen, garis putus, rincian masuk/keluar/tagihan/tabungan.
+- **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`
+  yang bisa diketuk untuk sheet rincian (saldo − tagihan − tabungan) ÷ sisa hari;
+  strip hari bulan ini dengan tiga keadaan (lewat, hari ini, sisa) plus legenda,
+  garis putus, rincian saldo/masuk/keluar/tagihan/tabungan.
 - **Laporan** — struk bulan ini + grafik batang 14 hari (hari ini accent), track
-  kategori, arus masuk/keluar, meter tabungan, satu "catatan pola". Kartu tetap
-  bergaya kertas & garis, bukan kartu dashboard generik.
+  kategori, arus masuk/keluar, meter tabungan, satu "catatan pola". Bila semua
+  pengeluaran 14 hari nol, label hari tertinggi tampil "–", bukan nilai skala.
+  Kartu tetap bergaya kertas & garis, bukan kartu dashboard generik.
 - **Baris bisa diubah** — transaksi dan tagihan dibuka dari barisnya sendiri;
   sheet sama dengan form tambah, tombol hapus di bawah memakai konfirmasi sheet.
 - **Riwayat** — sheet daftar catatan (tanggal + waktu) supaya transaksi lama tetap

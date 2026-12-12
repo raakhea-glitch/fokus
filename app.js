@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.1';
+  const VERSION = '1.1.2';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -142,7 +142,8 @@
       const k = dateKey(d);
       days.push({ k, d, amount: sum(spend.filter(t => t.date === k)) });
     }
-    const maxDay = Math.max(1, ...days.map(d => d.amount));
+    const peakDay = Math.max(0, ...days.map(d => d.amount));
+    const maxDay = Math.max(1, peakDay);
     const total14 = sum(days.map(d => ({ amount: d.amount })));
     const cats = {};
     spendMonth.forEach(t => { cats[t.cat] = (cats[t.cat] || 0) + (Number(t.amount) || 0); });
@@ -155,7 +156,7 @@
     const loggedDays = new Set(spendMonth.map(t => t.date)).size;
     const net = monthIn - monthSpend - savedMonth;
     const insight = buildInsight({ hasAny: f.tx.length > 0, monthSpend, top: catList[0] || null, avgDay, savedMonth, savingsPct });
-    return { monthSpend, prevSpend, monthIn, savedMonth, days, maxDay, total14, catList, avgDay, loggedDays, net, savingsPct, target, insight, count: spendMonth.length };
+    return { monthSpend, prevSpend, monthIn, savedMonth, days, maxDay, peakDay, total14, catList, avgDay, loggedDays, net, savingsPct, target, insight, count: spendMonth.length };
   }
 
   function buildInsight(a) {
@@ -172,6 +173,12 @@
     if (state.theme === 'dark') return true;
     if (state.theme === 'light') return false;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function themeNote() {
+    if (state.theme === 'dark') return 'Selalu gelap, apa pun setelan HP.';
+    if (state.theme === 'light') return 'Selalu terang, apa pun setelan HP.';
+    return `Ikut HP — sekarang ${effectiveDark() ? 'gelap' : 'terang'}.`;
   }
 
   function applyTheme() {
@@ -321,12 +328,16 @@
   function renderMoney() {
     const m = moneyStats();
     const f = state.finance;
+    const now = new Date();
+    const dim = daysInMonth(now);
+    const todayNum = now.getDate();
     const pct = m.safe > 0 ? Math.min(1, m.spentToday / m.safe) : (m.spentToday > 0 ? 1 : 0);
     const over = m.spentToday > m.safe;
-    const segs = 20;
-    const on = Math.round(pct * segs);
-    let meter = '';
-    for (let i = 0; i < segs; i++) meter += `<i class="${over ? 'over' : i < on ? 'on' : ''}"></i>`;
+    const dayStrip = Array.from({ length: dim }, (_, i) => {
+      const day = i + 1;
+      const st = day < todayNum ? 'past' : day === todayNum ? 'today' : 'left';
+      return `<i class="${st}"></i>`;
+    }).join('');
 
     const txToday = f.tx.filter(t => t.date === dateKey()).slice(0, 12);
     const emptyMoney = !state.finance.balance && !state.finance.income;
@@ -335,21 +346,28 @@
       <section class="receipt" aria-label="Ringkasan uang hari ini">
         <div class="receipt-head"><span>Struk hari ini</span><span>${esc(shortDate(new Date()))}</span></div>
         <p class="receipt-label">Uang aman hari ini</p>
-        <p class="receipt-total"><span class="cur">Rp</span>${numFmt.format(Math.round(m.safe))}</p>
+        <button class="safe-total" data-act="safe-info" aria-label="Uang aman hari ini ${money(m.safe)}. Ketuk untuk melihat cara hitungnya.">
+          <span class="receipt-total"><span class="cur">Rp</span>${numFmt.format(Math.round(m.safe))}</span>
+          <span class="safe-total-hint">Lihat rinciannya <svg class="ico"><use href="#i-arrow-right"></use></svg></span>
+        </button>
         <p class="receipt-sub">buat ${m.left} hari lagi · tagihan &amp; tabungan sudah disisihkan</p>
         <div class="dashed"></div>
-        <div class="meter" role="img" aria-label="Terpakai ${Math.round(pct * 100)} persen dari jatah hari ini">${meter}</div>
+        <div class="meter days" role="img" aria-label="Hari ini tanggal ${todayNum} dari ${dim}. ${todayNum - 1} hari lewat, ${dim - todayNum} hari lagi.">${dayStrip}</div>
+        <p class="day-key" aria-hidden="true"><span><i class="past"></i>lewat</span><span><i class="today"></i>hari ini</span><span><i class="left"></i>sisa</span></p>
         <div class="receipt-line ${over ? 'warn' : ''}">
           <span class="k">${over ? 'Lewat jatah' : 'Sisa jatah hari ini'}</span>
           <span class="v">${over ? '-' + money(Math.abs(m.leftToday)) : money(Math.max(0, m.leftToday))}</span>
         </div>
         <div class="receipt-line"><span class="k">Sudah keluar hari ini</span><span class="v">${money(m.spentToday)}</span></div>
+        <div class="receipt-line"><span class="k">Jatah hari ini terpakai</span><span class="v">${Math.round(pct * 100)}%</span></div>
+        <div class="dashed"></div>
+        <div class="receipt-line"><span class="k">Saldo sekarang</span><span class="v">${money(f.balance)}</span></div>
+        ${m.billsDue > 0 ? `<div class="receipt-line"><span class="k">Tagihan belum dibayar</span><span class="v">−${money(m.billsDue)}</span></div>` : ''}
+        ${m.savedOwed > 0 ? `<div class="receipt-line"><span class="k">Tabungan belum disisihkan</span><span class="v">−${money(m.savedOwed)}</span></div>` : ''}
         <div class="dashed"></div>
         <div class="receipt-line"><span class="k">Masuk bulan ini</span><span class="v">${money(m.inMonth)}</span></div>
         <div class="receipt-line"><span class="k">Keluar bulan ini</span><span class="v">${money(m.outMonth)}</span></div>
         ${m.saved > 0 ? `<div class="receipt-line"><span class="k">Disisihkan bulan ini</span><span class="v">${money(m.saved)}</span></div>` : ''}
-        ${m.billsDue > 0 ? `<div class="receipt-line"><span class="k">Tagihan belum dibayar</span><span class="v">${money(m.billsDue)}</span></div>` : ''}
-        ${m.savedOwed > 0 ? `<div class="receipt-line"><span class="k">Tabungan belum disisihkan</span><span class="v">${money(m.savedOwed)}</span></div>` : ''}
       </section>
 
       ${emptyMoney ? `<div class="note" style="margin-bottom:16px">
@@ -453,7 +471,7 @@
         </div>
         <div class="bars" role="img" aria-label="Grafik pengeluaran 14 hari terakhir">${bars}</div>
         <div class="bar-labels" aria-hidden="true">${barLabels}</div>
-        <p class="hint">Hari ini ${money(todayAmt)} · hari tertinggi ${money(a.maxDay)}</p>
+        <p class="hint">Hari ini ${money(todayAmt)} · hari tertinggi ${a.peakDay > 0 ? money(a.peakDay) : '–'}</p>
       </section>
 
       <section class="stats-card">
@@ -560,7 +578,7 @@
       <section class="section">
         <p class="eyebrow">Tampilan</p>
         <div class="setting">
-          <div class="setting-main"><b>Tema</b><span>Auto ikut HP.</span></div>
+          <div class="setting-main"><b>Tema</b><span>${themeNote()}</span></div>
           <div class="seg" role="group" aria-label="Tema">
             ${['auto', 'light', 'dark'].map(t => `<button data-act="set-theme" data-theme="${t}" aria-pressed="${state.theme === t}">${t === 'auto' ? 'Auto' : t === 'light' ? 'Terang' : 'Gelap'}</button>`).join('')}
           </div>
@@ -600,6 +618,7 @@
     renderTopbar();
     const view = $('#view');
     const scroll = view.scrollTop;
+    view.classList.toggle('settings-view', tab === 'settings');
     view.innerHTML = tab === 'today' ? renderToday() : tab === 'money' ? renderMoney() : tab === 'stats' ? renderStats() : renderSettings();
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
     view.scrollTop = scroll;
@@ -659,6 +678,38 @@
         <button class="btn primary" id="confirm-yes">${esc(yesLabel)}</button>
       </div>`);
     $('#confirm-yes').addEventListener('click', () => { closeSheet(); onYes(); }, { once: true });
+  }
+
+  function openSafeSheet() {
+    const m = moneyStats();
+    const balance = Number(state.finance.balance) || 0;
+    const base = Math.max(0, balance - m.billsDue - m.savedOwed);
+    const perDay = m.left > 0 ? base / m.left : 0;
+    const incomeNote = m.inMonth > 0
+      ? `Pemasukan cuma info, bukan tambahan: uang yang kamu catat sudah masuk ke saldo. Saldo ${money(balance)} bisa juga berisi uang awal atau sisa bulan lalu.`
+      : `Belum ada pemasukan bulan ini. Angka ini memakai saldo ${money(balance)} yang kamu isi, bisa uang awal atau sisa bulan lalu.`;
+    openSheet(`
+      ${sheetHead('Cara hitung uang aman', `Dibagi rata untuk ${m.left} hari, termasuk hari ini.`)}
+      <div class="calc">
+        <div class="receipt-line"><span class="k">Saldo sekarang</span><span class="v">${money(balance)}</span></div>
+        <div class="receipt-line"><span class="k">− Tagihan belum dibayar</span><span class="v">${money(m.billsDue)}</span></div>
+        <div class="receipt-line"><span class="k">− Tabungan belum disisihkan</span><span class="v">${money(m.savedOwed)}</span></div>
+        <div class="dashed"></div>
+        <div class="receipt-line total"><span class="k">Sisa buat bulan ini</span><span class="v">${money(base)}</span></div>
+        <div class="receipt-line"><span class="k">÷ ${m.left} hari</span><span class="v">${money(perDay)} / hari</span></div>
+        <div class="dashed"></div>
+        <div class="receipt-line"><span class="k">Masuk bulan ini <span class="calc-tag">info</span></span><span class="v">${money(m.inMonth)}</span></div>
+      </div>
+      <p class="formula">(saldo − tagihan − tabungan) ÷ sisa hari</p>
+      <p class="small muted" style="margin:0 0 16px">${incomeNote}</p>
+      <div class="note" style="margin-bottom:18px">
+        <strong>Kalau angkanya terasa aneh</strong>
+        Cek saldo dan tagihan di “Atur uang”. Tabungan yang belum disisihkan ikut dikurangi.
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" data-close>Tutup</button>
+        <button class="btn primary" data-act="money-setup">Atur uang</button>
+      </div>`);
   }
 
   /* ---------------- sheets: habits ---------------- */
@@ -1159,11 +1210,14 @@
       }
       case 'export': exportData(); break;
       case 'import': { const f = $('#import-file'); if (f) f.click(); break; }
+      case 'safe-info': openSafeSheet(); break;
       case 'reset': {
-        confirmSheet('Mulai dari nol?', 'Semua kebiasaan, catatan uang, dan pengaturan di HP ini akan dihapus. Ekspor dulu kalau ragu.', 'Hapus semua', () => {
-          localStorage.removeItem(LS_KEY);
-          state = defaults();
-          closeSheet(); save(); tab = 'today'; startOnboard(); render();
+        confirmSheet('Mulai dari nol?', 'Semua kebiasaan, catatan uang, dan pengaturan di HP ini akan dihapus. Ekspor dulu kalau ragu.', 'Lanjut', () => {
+          confirmSheet('Hapus semuanya?', 'Ini langkah terakhir. Data cuma ada di HP ini dan nggak bisa kembali setelah dihapus.', 'Ya, hapus semua', () => {
+            localStorage.removeItem(LS_KEY);
+            state = defaults();
+            closeSheet(); save(); tab = 'today'; startOnboard(); render();
+          });
         });
         break;
       }
@@ -1321,7 +1375,7 @@
 
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq.addEventListener) mq.addEventListener('change', () => { if (state.theme === 'auto') { renderTopbar(); } });
+    if (mq.addEventListener) mq.addEventListener('change', () => { if (state.theme === 'auto') { render(); } });
   }
 
   // midnight rollover: refresh the day without reloading

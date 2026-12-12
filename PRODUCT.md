@@ -30,8 +30,13 @@ by red overdue badges and long lists.
   bar view, category share, in/out flow, and savings progress. It is a mirror,
   not a scorecard.
 - "Safe to spend today" = (balance − unpaid bills this month − savings still owed
-  this month) ÷ days left in month.
+  this month) ÷ days left in month. Tapping the number opens the full breakdown;
+  monthly income is shown for context only, never added again (it is already in
+  the balance when logged).
+- Theme choices are explicit: auto follows the phone, light always light, dark
+  always dark, and the settings description says which one is active.
 - Data lives in localStorage on the device. Export/import JSON is the only backup.
+  "Mulai dari nol" needs two confirmations.
 - Works offline after first load; installable from Chrome on Android.
 
 ## Constraints
