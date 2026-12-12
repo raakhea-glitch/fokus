@@ -68,9 +68,10 @@ jatah. Tidak dipakai sebagai dekorasi.
   membuka sheet ubah (nama, ikon, timer) dan hapus. Tidak ada ikon sampah
   permanen di baris; hapus selalu lewat konfirmasi. Meta menampilkan streak,
   "Kemarin terlewat · mulai lagi", atau "Balik lagi" setelah jeda.
-- **Timer** — pilihan 2/5/10/15 menit saat membuat kebiasaan; angka di judul
-  ("Baca 10 menit") ikut terbaca. Timer besar mono, tombol jeda/ulang memakai
-  durasi yang sama.
+- **Timer** — opsional. Pilihan Tanpa timer / 2/5/10/15 menit saat membuat
+  kebiasaan; kebiasaan non-waktu (minum air, minum obat, tidur) memakai tanpa
+  timer dan tidak menampilkan tombol timer. Angka di judul ("Baca 10 menit")
+  ikut terbaca. Timer besar mono, tombol jeda/ulang memakai durasi yang sama.
 - **Stamp** — lingkaran 44px; selesai = isi accent, ikon `accent-ink`, rotasi −7°,
   animasi `press` 420ms.
 - **Receipt** — label "Uang aman hari ini", total mono `clamp(32px,10vw,40px)`

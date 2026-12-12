@@ -21,9 +21,11 @@ by red overdue badges and long lists.
 
 ## Product truth
 
-- Habits are daily; each has a name, an icon, a timer length (default 2 minutes,
-  inferred from a title like "Rapikan kamar 5 menit"), and a log of completed
-  dates. Habits are edited behind a pencil, and deleting always asks first.
+- Habits are daily; each has a name, an icon, an optional timer length (2 minutes
+  by default for timed habits, inferred from a title like "Rapikan kamar 5
+  menit"; non-time habits such as "Minum air" have no timer), and a log of
+  completed dates. Habits are edited behind a pencil, and deleting always asks
+  first.
   Marking done gives a short haptic and a stamp animation (skipped when the
   system asks for reduced motion). A missed yesterday is answered with
   "Kemarin terlewat, hari ini mulai lagi" and a "Balik lagi" note on return -

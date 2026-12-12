@@ -5,16 +5,16 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.4';
+  const VERSION = '1.1.5';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
   const PRESETS = [
-    { title: 'Minum air', icon: 'drop', mins: 2 },
+    { title: 'Minum air', icon: 'drop', mins: 0 },
     { title: 'Gerak 5 menit', icon: 'bolt', mins: 5 },
-    { title: 'Tidur sebelum 23.00', icon: 'moon', mins: 2 },
+    { title: 'Tidur sebelum 23.00', icon: 'moon', mins: 0 },
     { title: 'Baca 5 menit', icon: 'book', mins: 5 },
-    { title: 'Minum obat', icon: 'pill', mins: 2 },
+    { title: 'Minum obat', icon: 'pill', mins: 0 },
     { title: 'Rapikan kamar 5 menit', icon: 'sparkle', mins: 5 }
   ];
   const CATS = ['Makan', 'Transport', 'Jajan', 'Belanja', 'Tagihan', 'Tabungan', 'Lain'];
@@ -26,6 +26,7 @@
     return m ? clampMins(m[1]) : null;
   };
   const habitMins = h => {
+    if (h && h.mins === 0) return 0;
     const n = Number(h && h.mins);
     return n >= 1 ? clampMins(n) : (titleMins(h && h.title) || 2);
   };
@@ -321,11 +322,12 @@
     const mins = habitMins(h);
     const wk = weekDone(h);
     const miss = missedYesterday(h);
+    const dur = mins ? ` · ${mins} menit` : '';
     const meta = on && s.gaps > 0
-      ? `Balik lagi · ${s.n} hari · ${mins} menit`
+      ? `Balik lagi · ${s.n} hari${dur}`
       : miss
-        ? `Kemarin terlewat · mulai lagi · ${mins} menit`
-        : `${s.n ? `${s.n} hari berturut` : `${wk}/7 hari terakhir`} · ${mins} menit`;
+        ? `Kemarin terlewat · mulai lagi${dur}`
+        : `${s.n ? `${s.n} hari berturut` : `${wk}/7 hari terakhir`}${dur}`;
     return `<li class="habit-li">
       <button class="habit" data-act="toggle-habit" data-id="${h.id}" aria-pressed="${on}">
         <span class="stamp"><svg class="ico"><use href="#i-${esc(h.icon || 'sparkle')}"></use></svg></span>
@@ -356,9 +358,9 @@
         <button class="btn primary" data-act="toggle-habit" data-id="${h.id}">
           <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
         </button>
-        <button class="btn ghost" data-act="open-timer" data-title="${esc(h.title)}" data-mins="${mins}">
+        ${mins ? `<button class="btn ghost" data-act="open-timer" data-title="${esc(h.title)}" data-mins="${mins}">
           <svg class="ico sm"><use href="#i-timer"></use></svg>Coba ${mins} menit
-        </button>
+        </button>` : ''}
       </div>
     </section>`;
   }
@@ -743,7 +745,7 @@
       <section class="widget-card">
         ${focus ? `
           <h1 class="widget-title">${esc(focus.title)}</h1>
-          <p class="widget-meta">${recover ? 'Kemarin terlewat. Hari ini mulai lagi.' : `Satu hal dulu · ${mins} menit · ${s.n ? s.n + ' hari' : 'mulai hari ini'}`}</p>
+          <p class="widget-meta">${recover ? 'Kemarin terlewat. Hari ini mulai lagi.' : `Satu hal dulu${mins ? ` · ${mins} menit` : ''} · ${s.n ? s.n + ' hari' : 'mulai hari ini'}`}</p>
           <button class="btn primary widget-check" data-act="toggle-habit" data-id="${focus.id}">
             <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
           </button>` : `
@@ -868,11 +870,12 @@
   /* ---------------- sheets: habits ---------------- */
 
   function minsHint(n) {
+    if (!n) return 'Tanpa timer. Cocok buat kebiasaan yang bukan soal waktu.';
     return `Timer ${n} menit. Ketik angkanya di nama, mis. "Baca 10 menit".`;
   }
 
   function setHabitMins(mins) {
-    const n = clampMins(mins);
+    const n = Number(mins) === 0 ? 0 : clampMins(mins);
     const hidden = sheetEl.querySelector('input[name="mins"]');
     if (hidden) { hidden.value = n; hidden.dataset.set = '1'; }
     sheetEl.querySelectorAll('[data-act="habit-mins"]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.mins) === n ? 'true' : 'false'));
@@ -885,14 +888,14 @@
     const h = habit || null;
     const isEdit = !!h;
     const icon = h ? (h.icon || 'sparkle') : 'sparkle';
-    const mins = h ? habitMins(h) : 2;
+    const mins = h ? habitMins(h) : 0;
     const icons = ICONS.map(i => `<button type="button" class="chip" data-act="pick-icon" data-icon="${i}" aria-pressed="${i === icon}" aria-label="${i}"><svg class="ico"><use href="#i-${i}"></use></svg></button>`).join('');
     const presets = isEdit ? '' : `
       <p class="label">Atau pilih cepat</p>
       <div class="chips" style="margin-bottom:18px">${PRESETS.map(p => `<button type="button" class="chip" data-act="habit-preset" data-title="${esc(p.title)}" data-icon="${p.icon}" data-mins="${p.mins}">${esc(p.title)}</button>`).join('')}</div>`;
-    const minsChips = [2, 5, 10, 15].map(m => `<button type="button" class="chip mono" data-act="habit-mins" data-mins="${m}" aria-pressed="${m === mins}">${m} menit</button>`).join('');
+    const minsChips = [0, 2, 5, 10, 15].map(m => `<button type="button" class="chip mono" data-act="habit-mins" data-mins="${m}" aria-pressed="${m === mins}">${m ? `${m} menit` : 'Tanpa timer'}</button>`).join('');
     openSheet(`
-      ${sheetHead(isEdit ? 'Ubah kebiasaan' : 'Kebiasaan baru', isEdit ? 'Ubah nama, ikon, atau timer.' : 'Kecil aja. Yang bisa kamu ulang.')}
+      ${sheetHead(isEdit ? 'Ubah kebiasaan' : 'Kebiasaan baru', isEdit ? 'Ubah nama, ikon, atau cara hitungnya.' : 'Kecil aja. Yang bisa kamu ulang.')}
       <form data-form="habit">
         ${isEdit ? `<input type="hidden" name="id" value="${esc(h.id)}">` : ''}
         <div class="field">
@@ -902,7 +905,7 @@
         <p class="label">Ikon</p>
         <input type="hidden" name="icon" value="${icon}">
         <div class="chips" style="margin-bottom:14px">${icons}</div>
-        <p class="label">Timer</p>
+        <p class="label">Timer (kalau perlu)</p>
         <input type="hidden" name="mins" value="${mins}" data-set="1">
         <div class="mins-grid" style="margin-bottom:8px">${minsChips}</div>
         <p class="hint" id="habit-mins-hint">${minsHint(mins)}</p>
@@ -1159,7 +1162,7 @@
       onb.picks.forEach(title => {
         const p = PRESETS.find(x => x.title === title);
         if (!p) return;
-        state.habits.push({ id: uid(), title: p.title, icon: p.icon, mins: p.mins || 2, createdAt: today, log: {} });
+        state.habits.push({ id: uid(), title: p.title, icon: p.icon, mins: p.mins ?? 2, createdAt: today, log: {} });
       });
     }
     save();
@@ -1284,7 +1287,11 @@
         break;
       }
       case 'toggle-habit': toggleHabit(id); break;
-      case 'open-timer': openTimer(el.dataset.title || '', Number(el.dataset.mins) || 2); break;
+      case 'open-timer': {
+        const m = Number(el.dataset.mins);
+        if (m) openTimer(el.dataset.title || '', m);
+        break;
+      }
       case 'timer-toggle': {
         if (!activeTimer) break;
         if (activeTimer.left <= 0) {
@@ -1315,7 +1322,7 @@
         if (name) name.value = el.dataset.title;
         const hidden = $('input[name="icon"]');
         if (hidden) hidden.value = el.dataset.icon;
-        setHabitMins(el.dataset.mins || 2);
+        setHabitMins(el.dataset.mins);
         sheetEl.scrollTop = 0;
         sheetEl.querySelectorAll('[data-act="pick-icon"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.icon === el.dataset.icon ? 'true' : 'false'));
         break;
@@ -1463,9 +1470,10 @@
       const title = form.elements.title.value.trim();
       if (!title) { form.elements.title.focus(); return; }
       const minsField = form.elements.mins;
+      const readMins = v => Number(v) === 0 ? 0 : clampMins(v);
       const mins = minsField && minsField.dataset.set === '1'
-        ? clampMins(minsField.value)
-        : (titleMins(title) || clampMins(minsField ? minsField.value : 2));
+        ? readMins(minsField.value)
+        : (titleMins(title) ?? readMins(minsField ? minsField.value : 2));
       const editId = form.elements.id ? form.elements.id.value : '';
       if (editId) {
         const h = state.habits.find(x => x.id === editId);
