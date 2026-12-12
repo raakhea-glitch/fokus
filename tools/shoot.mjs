@@ -117,6 +117,12 @@ const full = async name => {
   console.log('saved', name, h);
 };
 const evalJs = expression => send('Runtime.evaluate', { expression, awaitPromise: true });
+const setTheme = async theme => {
+  await evalJs(`document.querySelector('[data-tab="settings"]').click()`);
+  await new Promise(r => setTimeout(r, 180));
+  await evalJs(`document.querySelector('[data-act="set-theme"][data-theme="${theme}"]').click()`);
+  await new Promise(r => setTimeout(r, 260));
+};
 
 await send('Page.navigate', { url: BASE });
 await new Promise(r => setTimeout(r, 1400));
@@ -126,6 +132,12 @@ await full('today-light-full.png');
 await evalJs(`document.querySelector('[data-act="add-habit"]')?.click()`);
 await new Promise(r => setTimeout(r, 500));
 await shot('sheet-habit.png');
+await evalJs(`document.querySelector('.sheet-close')?.click()`);
+await new Promise(r => setTimeout(r, 250));
+
+await evalJs(`document.querySelector('.habit-edit')?.click()`);
+await new Promise(r => setTimeout(r, 500));
+await shot('sheet-habit-edit.png');
 await evalJs(`document.querySelector('.sheet-close')?.click()`);
 await new Promise(r => setTimeout(r, 250));
 
@@ -185,7 +197,8 @@ await shot('sheet-expense.png');
 
 await evalJs(`document.querySelector('.sheet-close')?.click()`);
 await new Promise(r => setTimeout(r, 250));
-await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);
+await setTheme('dark');
+await evalJs(`document.querySelector('[data-tab="money"]').click()`);
 await new Promise(r => setTimeout(r, 600));
 await shot('money-dark.png');
 
@@ -194,7 +207,7 @@ await new Promise(r => setTimeout(r, 500));
 await shot('stats-dark.png');
 
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);
+await setTheme('light');
 await evalJs(`document.querySelector('[data-tab="money"]').click()`);
 await new Promise(r => setTimeout(r, 700));
 await shot('money-desktop.png');
@@ -203,7 +216,7 @@ await new Promise(r => setTimeout(r, 500));
 await shot('stats-desktop.png');
 
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-await evalJs(`document.querySelector('[data-act="theme-cycle"]').click()`);
+await setTheme('dark');
 await evalJs(`document.querySelector('[data-tab="today"]').click()`);
 await new Promise(r => setTimeout(r, 600));
 await shot('today-dark.png');

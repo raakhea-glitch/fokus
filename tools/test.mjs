@@ -68,9 +68,20 @@ check('onboarding selesai & 3 kebiasaan', s.onboarded === true && s.habits.lengt
 check('preset onboarding bawa durasi', s.habits.find(h => h.title === 'Gerak 5 menit')?.mins === 5, `mins=${s.habits.find(h => h.title === 'Gerak 5 menit')?.mins}`);
 check('nama & saldo tersimpan', s.name === 'Tes' && s.finance.balance === 1000000, `name=${s.name} bal=${s.finance.balance}`);
 
+check('label tab laporan', (await js(`document.querySelector('[data-tab="stats"]').textContent.trim()`)) === 'Laporan');
+check('header tanpa toggle tema', await js(`!document.querySelector('[data-act="theme-cycle"]') && !!document.querySelector('.datestamp')`));
+const dows = await js(`[...document.querySelectorAll('.week .dow')].map(e => e.textContent)`);
+check('label hari 3 huruf', dows.length === 7 && dows.every(x => x.length === 3), dows.join(','));
+check('legenda strip minggu tampil', await js(`document.querySelectorAll('.week-key span').length === 3`));
+const headContrast = await js(`(()=>{const el=document.querySelector('.datestamp');if(!el)return 0;const rgb=c=>(c.match(/[0-9.]+/g)||[]).slice(0,3).map(Number);const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};const fg=rgb(getComputedStyle(el).color);const bg=rgb(getComputedStyle(document.body).backgroundColor);const a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
+check('kontras teks header >= 4.5', headContrast >= 4.5, Number(headContrast).toFixed(2));
+check('baris kebiasaan tanpa tombol sampah', await js(`!document.querySelector('.habit-del') && !!document.querySelector('.habit-edit')`));
+
 await js(`document.querySelector('[data-tab="money"]').click()`);
 await wait(300);
 check('uang aman tampil', /Rp\s?[\d.]+/.test(await js(`document.querySelector('.receipt-total').textContent`)));
+const chipBtn = await js(`(()=>{const b=document.querySelector('.head-actions .text-btn');if(!b)return null;const s=getComputedStyle(b);return {bw:s.borderTopWidth,br:s.borderTopLeftRadius,bg:s.backgroundColor}})()`);
+check('Riwayat & Atur uang tampil seperti tombol', !!chipBtn && chipBtn.bw === '1px' && chipBtn.br !== '0px' && chipBtn.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(chipBtn));
 
 await js(`document.querySelector('[data-act="safe-info"]').click()`);
 await wait(350);
@@ -111,6 +122,8 @@ await wait(400);
 s = await state();
 check('tambah kebiasaan', s.habits.length === 4, `habits=${s.habits.length}`);
 check('kebiasaan baru simpan durasi', s.habits[3].mins === 10, `mins=${s.habits[3].mins}`);
+const lastMeta = await js(`[...document.querySelectorAll('.habit-meta')].at(-1)?.textContent || ''`);
+check('meta kebiasaan informatif', /0\/7 hari terakhir/.test(lastMeta) && /10 menit/.test(lastMeta), lastMeta);
 
 await js(`document.querySelector('[data-act="toggle-habit"]').click()`);
 await wait(400);
@@ -123,7 +136,7 @@ for (const hid of s.habits.slice(1, 3).map(h => h.id)) {
   await wait(300);
 }
 const focusTimer = await js(`(()=>{const b=document.querySelector('.focus-card [data-act="open-timer"]');return b?{mins:b.dataset.mins,text:b.textContent.trim()}:null})()`);
-check('fokus pakai durasi 10 menit', focusTimer?.mins === '10' && focusTimer.text.includes('10 menit'), JSON.stringify(focusTimer));
+check('fokus pakai durasi 10 menit', focusTimer?.mins === '10' && focusTimer.text.includes('10 menit') && /Coba/.test(focusTimer.text), JSON.stringify(focusTimer));
 await js(`document.querySelector('.focus-card [data-act="open-timer"]').click()`);
 await wait(350);
 const timer = await js(`({out:document.querySelector('#timer-out')?.textContent, head:document.querySelector('#sheet-title')?.textContent})`);
@@ -261,6 +274,28 @@ check('shortcut analitik membuka tab', await js(`document.querySelector('[data-t
 await js(`document.querySelector('[data-tab="today"]').click()`);
 await wait(300);
 check('URL ikut tab aktif', await js(`!new URLSearchParams(location.search).get('tab')`));
+
+// habit edit/delete lives behind the pencil menu, not a permanent trash icon
+await js(`document.querySelector('[data-tab="today"]').click()`);
+await wait(300);
+await js(`document.querySelector('.habit-edit').click()`);
+await wait(350);
+check('menu ubah kebiasaan tampil', /Ubah kebiasaan/.test(await js(`document.querySelector('#sheet-title')?.textContent || ''`)) && await js(`!!document.querySelector('form[data-form="habit"] input[name="id"]')`));
+await js(`(()=>{const i=document.querySelector('#habit-name');i.value='Minum air 5 menit';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+await wait(200);
+await js(`document.querySelector('form[data-form="habit"]').requestSubmit()`);
+await wait(450);
+s = await state();
+check('ubah kebiasaan tersimpan', s.habits[0].title === 'Minum air 5 menit' && s.habits[0].mins === 5, `title=${s.habits[0].title} mins=${s.habits[0].mins}`);
+await js(`document.querySelector('.habit-edit').click()`);
+await wait(350);
+await js(`document.querySelector('[data-act="del-habit"]').click()`);
+await wait(300);
+check('hapus kebiasaan minta konfirmasi', await js(`!!document.querySelector('#confirm-yes')`));
+await js(`document.querySelector('#confirm-yes').click()`);
+await wait(450);
+s = await state();
+check('hapus kebiasaan dari menu ubah', s.habits.length === 3, `habits=${s.habits.length}`);
 
 // reset is two-step and data survives the first confirmation
 await js(`document.querySelector('[data-tab="settings"]').click()`);

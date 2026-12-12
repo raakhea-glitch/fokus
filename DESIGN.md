@@ -31,8 +31,8 @@ pernah menaruh angka rupiah di font display.
 | `--paper` | `#e9ebe2` | hijau-abu netral, bukan krem default |
 | `--paper-2` | `#f4f5ee` | permukaan kartu/struk |
 | `--ink` | `#16170f` | teks utama |
-| `--ink-2` | `#4f5046` | teks sekunder (AA) |
-| `--ink-3` | `#6b6a5c` | meta, label, placeholder (AA) |
+| `--ink-2` | `#43443a` | teks sekunder (AA) |
+| `--ink-3` | `#5a5a4c` | meta, label, placeholder (AA) |
 | `--rule` | `#d3d5c7` | garis rambut |
 | `--rule-strong` | `#b5b7a6` | border tombol ghost, garis putus |
 | `--accent` | `#c9350f` | cap, aksi utama, peringatan |
@@ -55,11 +55,16 @@ jatah. Tidak dipakai sebagai dekorasi.
 
 ## Komponen kunci
 
-- **Week strip** — 7 hari; hari penuh = lingkaran tinta miring −5°; sebagian =
-  setengah terisi; hari ini = cincin `accent-soft`.
+- **Week strip** — 7 hari dengan label 3 huruf (Min/Sen/Sel/Rab/Kam/Jum/Sab),
+  jadi tidak ada "S" ganda; hari penuh = lingkaran tinta miring −5°; sebagian =
+  setengah terisi; hari ini = cincin `accent-soft`. Legenda "Semua / Sebagian /
+  Hari ini" tampil di bawah strip.
 - **Focus card** — "Satu hal dulu": satu kebiasaan yang belum selesai + tombol
-  cap + timer sesuai durasi kebiasaan (default 2 menit). Hanya satu, tidak pernah
-  daftar.
+  cap + tombol "Coba N menit" sesuai durasi kebiasaan. Hanya satu, tidak pernah
+  daftar. Tombol tidak memakai label "2 menit" telanjang.
+- **Baris kebiasaan** — cap satu tap, lalu pencil kecil 44px di kanan untuk
+  membuka sheet ubah (nama, ikon, timer) dan hapus. Tidak ada ikon sampah
+  permanen di baris; hapus selalu lewat konfirmasi.
 - **Timer** — pilihan 2/5/10/15 menit saat membuat kebiasaan; angka di judul
   ("Baca 10 menit") ikut terbaca. Timer besar mono, tombol jeda/ulang memakai
   durasi yang sama.
@@ -101,7 +106,9 @@ jatah. Tidak dipakai sebagai dekorasi.
 - `:focus-visible` outline 2px accent, offset 3px.
 - `aria-pressed` pada kebiasaan & chip; `aria-current="page"` pada tab;
   `role="dialog"` + `aria-modal` pada sheet; focus trap + restore.
-- Ikon dekoratif `aria-hidden`; tombol hapus punya `aria-label` berisi nama.
+- Ikon dekoratif `aria-hidden`; tombol ubah/hapus punya `aria-label` berisi nama.
+- Tema hanya diubah dari **Atur**; header tidak punya tombol tema yang bisa
+  disalahartikan sebagai toggle global.
 - Tidak ada status yang hanya dibedakan warna: selesai juga pakai ikon + coret.
 
 ## Yang sengaja tidak ada

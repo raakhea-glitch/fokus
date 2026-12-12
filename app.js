@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.2';
+  const VERSION = '1.1.3';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -37,7 +37,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : String(Date.now()).slice(-6) + Math.random().toString(16).slice(2, 5));
   const digits = v => String(v || '').replace(/\D/g, '');
 
-  const DOW = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
+  const DOW = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const numFmt = new Intl.NumberFormat('id-ID');
   const money = n => 'Rp ' + numFmt.format(Math.round(Number(n) || 0));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -106,6 +106,14 @@
       d = addDays(d, -1);
     }
     return { n, gaps };
+  }
+
+  function weekDone(h) {
+    let n = 0;
+    for (let i = 0; i < 7; i++) {
+      if (h.log && h.log[dateKey(addDays(new Date(), -i))]) n++;
+    }
+    return n;
   }
 
   function moneyStats() {
@@ -194,14 +202,10 @@
   function renderTopbar() {
     const now = new Date();
     const label = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'short' });
-    const dark = effectiveDark();
     $('#topbar').innerHTML = `
       <h1 class="wordmark">Fokus<span>.</span></h1>
       <div class="topbar-meta">
         <div class="datestamp">${esc(label)}<br>${esc(state.name ? 'Hai, ' + state.name : 'Satu hal dulu')}</div>
-        <button class="icon-btn" data-act="theme-cycle" aria-label="${dark ? 'Pakai tema terang' : 'Pakai tema gelap'}">
-          <svg class="ico"><use href="#i-${dark ? 'sun' : 'moon'}"></use></svg>
-        </button>
       </div>`;
   }
 
@@ -217,12 +221,19 @@
       const hs = state.habits.filter(h => (h.createdAt || '0000-00-00') <= k);
       const dn = hs.filter(h => h.log && h.log[k]).length;
       const st = hs.length === 0 ? 'none' : dn === hs.length ? 'done' : dn > 0 ? 'part' : 'none';
-      out += `<div class="week-day" role="listitem" data-state="${st}" data-today="${k === today ? 1 : 0}" title="${dn}/${hs.length} selesai">
+      const label = hs.length === 0 ? 'belum ada kebiasaan' : `${dn} dari ${hs.length} selesai`;
+      out += `<div class="week-day" role="listitem" data-state="${st}" data-today="${k === today ? 1 : 0}" title="${label}" aria-label="${DOW[d.getDay()]} tanggal ${d.getDate()}: ${label}">
         <span class="dow">${DOW[d.getDay()]}</span>
         <span class="dot">${d.getDate()}</span>
       </div>`;
     }
-    return out + `</div>`;
+    out += `</div>
+      <p class="week-key" aria-hidden="true">
+        <span><i class="key-done"></i>Semua</span>
+        <span><i class="key-part"></i>Sebagian</span>
+        <span><i class="key-today"></i>Hari ini</span>
+      </p>`;
+    return out;
   }
 
   function habitRow(h) {
@@ -230,7 +241,8 @@
     const on = !!(h.log && h.log[tk]);
     const s = streak(h);
     const mins = habitMins(h);
-    const meta = `${s.n ? `${s.n} hari berturut` : 'Mulai hari ini'}${mins !== 2 ? ` · ${mins} menit` : ''}`;
+    const wk = weekDone(h);
+    const meta = `${s.n ? `${s.n} hari berturut` : `${wk}/7 hari terakhir`} · ${mins} menit`;
     return `<li class="habit-li">
       <button class="habit" data-act="toggle-habit" data-id="${h.id}" aria-pressed="${on}">
         <span class="stamp"><svg class="ico"><use href="#i-${esc(h.icon || 'sparkle')}"></use></svg></span>
@@ -239,8 +251,8 @@
           <span class="habit-meta">${meta}</span>
         </span>
       </button>
-      <button class="habit-del" data-act="del-habit" data-id="${h.id}" aria-label="Hapus ${esc(h.title)}">
-        <svg class="ico sm"><use href="#i-trash"></use></svg>
+      <button class="habit-edit" data-act="edit-habit" data-id="${h.id}" aria-label="Ubah ${esc(h.title)}">
+        <svg class="ico sm"><use href="#i-edit"></use></svg>
       </button>
     </li>`;
   }
@@ -248,10 +260,11 @@
   function focusCard(h) {
     const s = streak(h);
     const mins = habitMins(h);
+    const wk = weekDone(h);
     return `<section class="focus-card">
       <div class="focus-top">
         <p class="eyebrow" style="margin:0">Satu hal dulu</p>
-        <span class="mono small muted">${s.n ? s.n + ' hari' : 'awal'}</span>
+        <span class="mono small muted">${s.n ? s.n + ' hari' : wk + '/7 hari'}</span>
       </div>
       <h3>${esc(h.title)}</h3>
       <p>Cuma ini. Sisanya nanti, kalau sempat.</p>
@@ -260,7 +273,7 @@
           <svg class="ico sm"><use href="#i-check"></use></svg>Tandai selesai
         </button>
         <button class="btn ghost" data-act="open-timer" data-title="${esc(h.title)}" data-mins="${mins}">
-          <svg class="ico sm"><use href="#i-timer"></use></svg>${mins} menit
+          <svg class="ico sm"><use href="#i-timer"></use></svg>Coba ${mins} menit
         </button>
       </div>
     </section>`;
@@ -728,27 +741,34 @@
     return n;
   }
 
-  function openHabitSheet() {
-    const icons = ICONS.map(i => `<button type="button" class="chip" data-act="pick-icon" data-icon="${i}" aria-pressed="${i === 'sparkle'}" aria-label="${i}"><svg class="ico"><use href="#i-${i}"></use></svg></button>`).join('');
-    const presets = PRESETS.map(p => `<button type="button" class="chip" data-act="habit-preset" data-title="${esc(p.title)}" data-icon="${p.icon}" data-mins="${p.mins}">${esc(p.title)}</button>`).join('');
-    const minsChips = [2, 5, 10, 15].map(m => `<button type="button" class="chip mono" data-act="habit-mins" data-mins="${m}" aria-pressed="${m === 2}">${m} menit</button>`).join('');
+  function openHabitSheet(habit) {
+    const h = habit || null;
+    const isEdit = !!h;
+    const icon = h ? (h.icon || 'sparkle') : 'sparkle';
+    const mins = h ? habitMins(h) : 2;
+    const icons = ICONS.map(i => `<button type="button" class="chip" data-act="pick-icon" data-icon="${i}" aria-pressed="${i === icon}" aria-label="${i}"><svg class="ico"><use href="#i-${i}"></use></svg></button>`).join('');
+    const presets = isEdit ? '' : `
+      <p class="label">Atau pilih cepat</p>
+      <div class="chips" style="margin-bottom:18px">${PRESETS.map(p => `<button type="button" class="chip" data-act="habit-preset" data-title="${esc(p.title)}" data-icon="${p.icon}" data-mins="${p.mins}">${esc(p.title)}</button>`).join('')}</div>`;
+    const minsChips = [2, 5, 10, 15].map(m => `<button type="button" class="chip mono" data-act="habit-mins" data-mins="${m}" aria-pressed="${m === mins}">${m} menit</button>`).join('');
     openSheet(`
-      ${sheetHead('Kebiasaan baru', 'Kecil aja. Yang bisa kamu ulang.')}
+      ${sheetHead(isEdit ? 'Ubah kebiasaan' : 'Kebiasaan baru', isEdit ? 'Ubah nama, ikon, atau timer.' : 'Kecil aja. Yang bisa kamu ulang.')}
       <form data-form="habit">
+        ${isEdit ? `<input type="hidden" name="id" value="${esc(h.id)}">` : ''}
         <div class="field">
           <label for="habit-name">Namanya</label>
-          <input id="habit-name" name="title" class="input" placeholder="Rapikan kamar 5 menit" maxlength="44" autocomplete="off" autofocus required>
+          <input id="habit-name" name="title" class="input" placeholder="Rapikan kamar 5 menit" maxlength="44" autocomplete="off" autofocus required value="${isEdit ? esc(h.title) : ''}">
         </div>
         <p class="label">Ikon</p>
-        <input type="hidden" name="icon" value="sparkle">
+        <input type="hidden" name="icon" value="${icon}">
         <div class="chips" style="margin-bottom:14px">${icons}</div>
         <p class="label">Timer</p>
-        <input type="hidden" name="mins" value="2">
+        <input type="hidden" name="mins" value="${mins}" data-set="1">
         <div class="mins-grid" style="margin-bottom:8px">${minsChips}</div>
-        <p class="hint" id="habit-mins-hint">${minsHint(2)}</p>
-        <p class="label">Atau pilih cepat</p>
-        <div class="chips" style="margin-bottom:18px">${presets}</div>
-        <button class="btn primary block" type="submit"><svg class="ico sm"><use href="#i-plus"></use></svg>Simpan</button>
+        <p class="hint" id="habit-mins-hint">${minsHint(mins)}</p>
+        ${presets}
+        <button class="btn primary block" type="submit"><svg class="ico sm"><use href="#i-${isEdit ? 'check' : 'plus'}"></use></svg>${isEdit ? 'Simpan perubahan' : 'Simpan'}</button>
+        ${isEdit ? `<button class="btn danger block" type="button" data-act="del-habit" data-id="${h.id}" style="margin-top:10px"><svg class="ico sm"><use href="#i-trash"></use></svg>Hapus kebiasaan</button>` : ''}
       </form>`);
   }
 
@@ -1078,17 +1098,17 @@
     const id = el.dataset.id;
 
     switch (act) {
-      case 'theme-cycle': {
-        state.theme = effectiveDark() ? 'light' : 'dark';
-        save(); render();
-        break;
-      }
       case 'set-theme': {
         state.theme = el.dataset.theme;
         save(); render();
         break;
       }
       case 'add-habit': openHabitSheet(); break;
+      case 'edit-habit': {
+        const h = state.habits.find(x => x.id === id);
+        if (h) openHabitSheet(h);
+        break;
+      }
       case 'del-habit': {
         const h = state.habits.find(x => x.id === id);
         if (!h) break;
@@ -1263,8 +1283,18 @@
       const mins = minsField && minsField.dataset.set === '1'
         ? clampMins(minsField.value)
         : (titleMins(title) || clampMins(minsField ? minsField.value : 2));
-      state.habits.push({ id: uid(), title, icon: form.elements.icon.value || 'sparkle', mins, createdAt: dateKey(), log: {} });
-      save(); closeSheet(); render(); toast('Kebiasaan ditambah.');
+      const editId = form.elements.id ? form.elements.id.value : '';
+      if (editId) {
+        const h = state.habits.find(x => x.id === editId);
+        if (!h) { closeSheet(); return; }
+        h.title = title;
+        h.icon = form.elements.icon.value || 'sparkle';
+        h.mins = mins;
+        save(); closeSheet(); render(); toast('Kebiasaan diperbarui.');
+      } else {
+        state.habits.push({ id: uid(), title, icon: form.elements.icon.value || 'sparkle', mins, createdAt: dateKey(), log: {} });
+        save(); closeSheet(); render(); toast('Kebiasaan ditambah.');
+      }
     } else if (kind === 'expense') { addExpense(form); }
     else if (kind === 'income') { addIncome(form); }
     else if (kind === 'tx') {
