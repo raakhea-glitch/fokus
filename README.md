@@ -8,8 +8,10 @@ tanpa server. Dibuat untuk satu orang dengan ADHD: satu layar, satu hal, satu an
   Kalau kemarin terlewat, muncul "Kemarin terlewat, hari ini mulai lagi" tanpa
   badge merah. Kartu fokus bisa **digeser** (atau pakai panah/titik) untuk
   memilih kebiasaan lain lebih dulu — kartu mengikuti jari, geseran pendek
-  kembali sendiri, dan geseran jauh berpindah dengan mulus. Jadi timer
-  kebiasaan kedua tetap bisa dipakai tanpa harus mencentang yang pertama. Timer itu opsional: kebiasaan
+  kembali sendiri, dan geseran jauh berpindah dengan mulus. Tinggi kartu juga
+  dianimasikan, jadi daftar di bawah tidak melompat saat pindah antara habit
+  bertimer dan tanpa timer. Jadi timer kebiasaan kedua tetap bisa dipakai tanpa
+  harus mencentang yang pertama. Timer itu opsional: kebiasaan
   seperti "Minum air" atau "Minum obat" cukup satu centang tanpa menit,
   sementara "Baca 5 menit" tetap punya timer. Pilih Tanpa timer / 2 / 5 / 10 /
   15 menit, atau ketik "Rapikan kamar 5 menit" di nama biar otomatis 5 menit.
@@ -75,7 +77,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 | `app.css` | Semua token, layout, komponen |
 | `app.js` | State, streak, matematika uang, analitik, render, aksi, sheet, timer |
 | `manifest.webmanifest` | Metadata install + shortcut |
-| `sw.js` | Cache-first app shell, versi `fokus-v1.1.7` |
+| `sw.js` | Cache-first app shell, versi `fokus-v1.1.8` |
 | `vercel.json` | Header cache untuk SW/manifest/font, clean URLs |
 | `icons/` | 192, 512, maskable 512, apple-touch 180 |
 | `assets/fonts/` | Bricolage Grotesque, Gantari, JetBrains Mono (self-hosted) |
@@ -88,7 +90,7 @@ membuka `index.html` langsung lewat `file://` tetap jalan, tapi tanpa offline ca
 ```powershell
 node --check app.js
 node --check sw.js
-node tools/test.mjs      # 79 cek alur utama (termasuk edit/hapus, analitik, timer, geser kartu, reset)
+node tools/test.mjs      # 81 cek alur utama (termasuk edit/hapus, analitik, timer, geser kartu, reset)
 node tools/offline.mjs   # manifest, SW, cache, reload offline
 node tools/shoot.mjs     # screenshot ke tools/review
 ```

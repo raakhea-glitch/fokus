@@ -65,8 +65,10 @@ jatah. Tidak dipakai sebagai dekorasi.
   (atau pakai panah dan titik di bawahnya) untuk memilih yang mana dulu; posisi
   "2/3" tampil di kanan atas dan pilihan disimpan sampai ganti hari. Saat
   digeser, kartu mengikuti jari dengan redaman halus; geseran pendek kembali ke
-  tengah, geseran jauh atau kibasan cepat berpindah kartu. Kebiasaan tanpa
-  timer tetap tidak menampilkan tombol timer. Kalau kemarin terlewat,
+  tengah, geseran jauh atau kibasan cepat berpindah kartu. Tinggi kartu
+  dianimasikan saat pindah ke habit yang punya/tidak punya timer, supaya daftar
+  kebiasaan di bawahnya tidak melompat. Kebiasaan tanpa timer tetap tidak
+  menampilkan tombol timer. Kalau kemarin terlewat,
   kalimat pendamping berubah jadi "Kemarin terlewat. Hari ini mulai lagi." —
   tanpa warna peringatan dan tanpa menyalahkan.
 - **Baris kebiasaan** — cap satu tap, lalu pencil kecil 44px di kanan untuk

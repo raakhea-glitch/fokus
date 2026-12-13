@@ -1,4 +1,4 @@
-const CACHE = 'fokus-v1.1.7';
+const CACHE = 'fokus-v1.1.8';
 const ASSETS = [
   './',
   './index.html',

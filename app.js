@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.7';
+  const VERSION = '1.1.8';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -359,6 +359,34 @@
     return list[0] || null;
   }
 
+  function captureCardHeight() {
+    const card = $('.focus-card');
+    return card ? card.offsetHeight : 0;
+  }
+
+  function morphCardHeight(oldH) {
+    const card = $('.focus-card');
+    if (!card || !oldH) return;
+    const newH = card.offsetHeight;
+    if (Math.abs(newH - oldH) < 2) return;
+    card.style.height = oldH + 'px';
+    card.style.overflow = 'hidden';
+    card.style.transition = 'height .24s cubic-bezier(.22,1,.36,1)';
+    void card.offsetHeight;
+    requestAnimationFrame(() => { card.style.height = newH + 'px'; });
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      card.style.height = '';
+      card.style.overflow = '';
+      card.style.transition = '';
+      card.removeEventListener('transitionend', finish);
+    };
+    card.addEventListener('transitionend', finish);
+    setTimeout(finish, 340);
+  }
+
   function setFocusPick(id, opts = {}) {
     if (!id) return;
     const list = focusList();
@@ -368,7 +396,9 @@
     state.focusPick = { day: dateKey(), id };
     save();
     focusMove = opts.dir || (a !== -1 && b !== -1 && a !== b ? (b > a ? 'next' : 'prev') : 'fade');
+    const oldH = captureCardHeight();
     render();
+    morphCardHeight(oldH);
     focusMove = '';
     if (opts.keep === 'step') {
       const step = $(`.focus-step[data-step="${opts.step > 0 ? 1 : -1}"]`);
@@ -1252,7 +1282,9 @@
     const done = state.habits.filter(x => x.log && x.log[tk]).length;
     const allDone = state.habits.length > 0 && done === state.habits.length;
     vibrate(wasOn ? 8 : allDone ? [14, 36, 14, 36, 22] : [12, 24, 16]);
+    const oldH = captureCardHeight();
     render();
+    morphCardHeight(oldH);
     if (allDone) toast('Semua beres. Nggak harus lebih.');
     else if (recover) toast('Balik lagi. Itu yang penting.');
   }

@@ -35,6 +35,7 @@ const send = (method, params = {}) => new Promise((res, rej) => {
 });
 await send('Page.enable');
 await send('Runtime.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 const js = async expression => {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + ' ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description));
@@ -92,6 +93,12 @@ await js(`(()=>{const card=document.querySelector('.focus-card');const r=card.ge
 await wait(350);
 const swiped = await js(`(()=>{const b=document.querySelector('.focus-card [data-act="open-timer"]');return {title:document.querySelector('.focus-card h3')?.textContent||'',timer:b?b.dataset.mins:null}})()`);
 check('geser ke kebiasaan berikutnya', swiped.title === 'Tidur sebelum 23.00' && swiped.timer === null, JSON.stringify(swiped));
+
+const morph = await js(`(()=>{const before=document.querySelector('.focus-card').offsetHeight;document.querySelectorAll('.focus-dot')[1].click();const c=document.querySelector('.focus-card');return {before,locked:parseFloat(c.style.height)||0,trans:c.style.transition||''}})()`);
+check('tinggi kartu dianimasikan saat timer muncul', Math.abs(morph.locked - morph.before) < 2 && /height/.test(morph.trans), JSON.stringify(morph));
+await wait(420);
+const grown = await js(`document.querySelector('.focus-card').offsetHeight`);
+check('kartu membesar halus untuk habit bertimer', grown > morph.before, `${morph.before}->${grown}`);
 
 await js(`document.querySelectorAll('.focus-dot')[0].click()`);
 await wait(350);
