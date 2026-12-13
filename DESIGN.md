@@ -63,8 +63,10 @@ jatah. Tidak dipakai sebagai dekorasi.
   cap + tombol "Coba N menit" sesuai durasi kebiasaan. Hanya satu, tidak pernah
   daftar. Kalau ada beberapa yang belum selesai, kartu bisa digeser kiri/kanan
   (atau pakai panah dan titik di bawahnya) untuk memilih yang mana dulu; posisi
-  "2/3" tampil di kanan atas dan pilihan disimpan sampai ganti hari. Kebiasaan
-  tanpa timer tetap tidak menampilkan tombol timer. Kalau kemarin terlewat,
+  "2/3" tampil di kanan atas dan pilihan disimpan sampai ganti hari. Saat
+  digeser, kartu mengikuti jari dengan redaman halus; geseran pendek kembali ke
+  tengah, geseran jauh atau kibasan cepat berpindah kartu. Kebiasaan tanpa
+  timer tetap tidak menampilkan tombol timer. Kalau kemarin terlewat,
   kalimat pendamping berubah jadi "Kemarin terlewat. Hari ini mulai lagi." —
   tanpa warna peringatan dan tanpa menyalahkan.
 - **Baris kebiasaan** — cap satu tap, lalu pencil kecil 44px di kanan untuk

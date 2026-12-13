@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.6';
+  const VERSION = '1.1.7';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -361,9 +361,13 @@
 
   function setFocusPick(id, opts = {}) {
     if (!id) return;
+    const list = focusList();
+    const from = chosenFocus(list);
+    const a = list.findIndex(h => h.id === (from && from.id));
+    const b = list.findIndex(h => h.id === id);
     state.focusPick = { day: dateKey(), id };
     save();
-    focusMove = opts.dir || '';
+    focusMove = opts.dir || (a !== -1 && b !== -1 && a !== b ? (b > a ? 'next' : 'prev') : 'fade');
     render();
     focusMove = '';
     if (opts.keep === 'step') {
@@ -1520,24 +1524,72 @@
   });
 
   let focusSwipe = null;
+  let focusSwap = false;
+
+  function resetSwipeCard(card, animate) {
+    if (!card) return;
+    card.classList.remove('dragging');
+    if (animate) card.style.transition = 'transform .26s cubic-bezier(.22,1,.36,1), opacity .2s ease';
+    card.style.transform = '';
+    card.style.opacity = '';
+    if (animate) setTimeout(() => { card.style.transition = ''; }, 280);
+  }
 
   document.addEventListener('pointerdown', ev => {
+    if (focusSwap) return;
     const card = ev.target.closest && ev.target.closest('.focus-card');
     if (!card || (ev.target.closest && ev.target.closest('button, a, input, select, textarea'))) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    focusSwipe = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    focusSwipe = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, card, dx: 0, dy: 0, axis: null, t: performance.now() };
   }, { passive: true });
+
+  document.addEventListener('pointermove', ev => {
+    const s = focusSwipe;
+    if (!s || ev.pointerId !== s.id) return;
+    s.dx = ev.clientX - s.x;
+    s.dy = ev.clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(s.dx) < 8 && Math.abs(s.dy) < 8) return;
+      s.axis = Math.abs(s.dx) > Math.abs(s.dy) * 1.2 ? 'x' : 'y';
+      if (s.axis === 'y') { focusSwipe = null; return; }
+      s.card.classList.add('dragging');
+    }
+    if (ev.cancelable) ev.preventDefault();
+    const damp = Math.max(-110, Math.min(110, s.dx * 0.62));
+    s.card.style.transform = `translateX(${damp}px)`;
+    s.card.style.opacity = String(Math.max(0.55, 1 - Math.abs(damp) / 320));
+  }, { passive: false });
 
   document.addEventListener('pointerup', ev => {
-    if (!focusSwipe || ev.pointerId !== focusSwipe.id) return;
-    const dx = ev.clientX - focusSwipe.x;
-    const dy = ev.clientY - focusSwipe.y;
+    const s = focusSwipe;
+    if (!s || ev.pointerId !== s.id) return;
     focusSwipe = null;
-    if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
-    stepFocus(dx < 0 ? 1 : -1);
+    const dx = ev.clientX - s.x;
+    const dy = ev.clientY - s.y;
+    const card = s.card;
+    const horizontal = Math.abs(dx) > Math.abs(dy) * 1.4;
+    const flick = Math.abs(dx) > 24 && performance.now() - s.t < 260;
+    const go = horizontal && (Math.abs(dx) > Math.min(64, card.offsetWidth * 0.14) || flick);
+    if (!go || focusList().length < 2) { resetSwipeCard(card, true); return; }
+    const dir = dx < 0 ? 1 : -1;
+    focusSwap = true;
+    card.classList.remove('dragging');
+    card.style.transition = 'transform .16s ease-in, opacity .16s ease-in';
+    card.style.transform = `translateX(${dir * -108}%)`;
+    card.style.opacity = '0.2';
+    vibrate(5);
+    setTimeout(() => {
+      focusSwap = false;
+      stepFocus(dir);
+    }, 150);
   }, { passive: true });
 
-  document.addEventListener('pointercancel', () => { focusSwipe = null; }, { passive: true });
+  document.addEventListener('pointercancel', ev => {
+    if (!focusSwipe || ev.pointerId !== focusSwipe.id) return;
+    const card = focusSwipe.card;
+    focusSwipe = null;
+    resetSwipeCard(card, true);
+  }, { passive: true });
 
   document.addEventListener('input', ev => {
     if (ev.target.id !== 'habit-name') return;

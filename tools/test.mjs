@@ -97,6 +97,14 @@ await js(`document.querySelectorAll('.focus-dot')[0].click()`);
 await wait(350);
 check('balik ke kebiasaan pertama', await js(`document.querySelector('.focus-card h3')?.textContent === 'Minum air' && !document.querySelector('.focus-card [data-act="open-timer"]')`));
 
+await js(`(()=>{const card=document.querySelector('.focus-card');const r=card.getBoundingClientRect();const y=r.top+30;window.__sx=r.left+140;window.__sy=y;card.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:window.__sx,clientY:y,pointerId:8,pointerType:'touch'}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:window.__sx-14,clientY:y,pointerId:8,pointerType:'touch',cancelable:true}));})()`);
+await wait(80);
+const dragFollow = await js(`({t:document.querySelector('.focus-card').style.transform,drag:document.querySelector('.focus-card').classList.contains('dragging')})`);
+check('kartu mengikuti geseran jari', /translateX/.test(dragFollow.t) && dragFollow.drag, JSON.stringify(dragFollow));
+await js(`document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:window.__sx-14,clientY:window.__sy,pointerId:8,pointerType:'touch'}))`);
+await wait(80);
+check('geseran pendek balik ke tengah', await js(`!document.querySelector('.focus-card').style.transform && !document.querySelector('.focus-card').classList.contains('dragging')`));
+
 await js(`document.querySelector('[data-tab="money"]').click()`);
 await wait(300);
 check('uang aman tampil', /Rp\s?[\d.]+/.test(await js(`document.querySelector('.receipt-total').textContent`)));
