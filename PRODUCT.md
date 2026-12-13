@@ -29,7 +29,10 @@ by red overdue badges and long lists.
   Marking done gives a short haptic and a stamp animation (skipped when the
   system asks for reduced motion). A missed yesterday is answered with
   "Kemarin terlewat, hari ini mulai lagi" and a "Balik lagi" note on return -
-  never a red badge.
+  never a red badge. The focus card shows one habit at a time but can be swiped
+  (or stepped with arrows/dots) to start with a different pending habit; that
+  choice lasts for the day, so a timed second habit is usable without checking
+  the first one.
 - Money is a single balance, monthly income, a monthly savings commitment, a list
   of bills with due days, and an expense log. Every number, bill, and transaction
   can be edited or deleted by the user.

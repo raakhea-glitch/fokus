@@ -61,9 +61,12 @@ jatah. Tidak dipakai sebagai dekorasi.
   Hari ini" tampil di bawah strip.
 - **Focus card** — "Satu hal dulu": satu kebiasaan yang belum selesai + tombol
   cap + tombol "Coba N menit" sesuai durasi kebiasaan. Hanya satu, tidak pernah
-  daftar. Tombol tidak memakai label "2 menit" telanjang. Kalau kemarin
-  terlewat, kalimat pendamping berubah jadi "Kemarin terlewat. Hari ini mulai
-  lagi." — tanpa warna peringatan dan tanpa menyalahkan.
+  daftar. Kalau ada beberapa yang belum selesai, kartu bisa digeser kiri/kanan
+  (atau pakai panah dan titik di bawahnya) untuk memilih yang mana dulu; posisi
+  "2/3" tampil di kanan atas dan pilihan disimpan sampai ganti hari. Kebiasaan
+  tanpa timer tetap tidak menampilkan tombol timer. Kalau kemarin terlewat,
+  kalimat pendamping berubah jadi "Kemarin terlewat. Hari ini mulai lagi." —
+  tanpa warna peringatan dan tanpa menyalahkan.
 - **Baris kebiasaan** — cap satu tap, lalu pencil kecil 44px di kanan untuk
   membuka sheet ubah (nama, ikon, timer) dan hapus. Tidak ada ikon sampah
   permanen di baris; hapus selalu lewat konfirmasi. Meta menampilkan streak,

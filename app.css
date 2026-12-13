@@ -192,6 +192,37 @@ h2.block-title{
 .focus-card p.recover{color:var(--ink);font-weight:700}
 .focus-actions{display:flex;flex-wrap:wrap;gap:10px;position:relative}
 .focus-actions .btn{flex:1 1 145px;white-space:nowrap;padding:0 14px;font-size:15px}
+.focus-card{touch-action:pan-y}
+.focus-nav{display:flex;align-items:center;gap:6px;margin-top:14px;position:relative}
+.focus-step{
+  width:38px;height:38px;min-height:38px;padding:0;flex:0 0 auto;
+  display:grid;place-items:center;cursor:pointer;
+  color:var(--ink-2);background:var(--paper);
+  border:1px solid var(--rule);border-radius:999px;
+}
+.focus-step:hover{border-color:var(--rule-strong);color:var(--ink)}
+.focus-dots{
+  display:flex;flex:1 1 auto;align-items:center;justify-content:center;
+  min-width:0;overflow-x:auto;scrollbar-width:none;
+}
+.focus-dots::-webkit-scrollbar{display:none}
+.focus-dot{
+  width:24px;height:38px;padding:0;border:0;background:none;flex:0 0 auto;
+  display:grid;place-items:center;cursor:pointer;
+}
+.focus-dot span{
+  display:block;width:12px;height:3px;border-radius:2px;
+  background:var(--rule-strong);transition:width .18s,background .18s;
+}
+.focus-dot[aria-current="true"] span{width:20px;background:var(--accent)}
+.focus-card p.focus-hint{
+  margin:6px 0 0;text-align:center;
+  font-size:11.5px;line-height:1.4;color:var(--ink-3);
+}
+.focus-card[data-move="next"]{animation:focusNext .3s cubic-bezier(.16,1,.3,1) both}
+.focus-card[data-move="prev"]{animation:focusPrev .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes focusNext{from{opacity:.3;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes focusPrev{from{opacity:.3;transform:translateX(-22px)}to{opacity:1;transform:none}}
 
 /* ---------- buttons ---------- */
 

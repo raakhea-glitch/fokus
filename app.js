@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.5';
+  const VERSION = '1.1.6';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -51,6 +51,7 @@
       onboarded: false,
       name: '',
       theme: 'auto',
+      focusPick: null,
       habits: [],
       finance: { balance: 0, income: 0, savingsTarget: 0, bills: [], tx: [], lastCat: 'Makan' },
       reminder: { on: false, time: '20:00', last: null }
@@ -81,6 +82,7 @@
   let tab = 'today';
   let widgetMode = new URLSearchParams(location.search).get('view') === 'widget';
   let justDone = null;
+  let focusMove = '';
   let sheetLocked = false;
   let sheetCleanup = [];
   let activeTimer = null;
@@ -342,15 +344,70 @@
     </li>`;
   }
 
-  function focusCard(h) {
+  function focusList() {
+    const tk = dateKey();
+    return state.habits.filter(h => !(h.log && h.log[tk]));
+  }
+
+  function chosenFocus(list) {
+    const day = dateKey();
+    const pick = state.focusPick;
+    if (pick && pick.day === day) {
+      const hit = list.find(h => h.id === pick.id);
+      if (hit) return hit;
+    }
+    return list[0] || null;
+  }
+
+  function setFocusPick(id, opts = {}) {
+    if (!id) return;
+    state.focusPick = { day: dateKey(), id };
+    save();
+    focusMove = opts.dir || '';
+    render();
+    focusMove = '';
+    if (opts.keep === 'step') {
+      const step = $(`.focus-step[data-step="${opts.step > 0 ? 1 : -1}"]`);
+      if (step) step.focus({ preventScroll: true });
+    } else if (opts.keep === 'dot') {
+      const dot = $(`.focus-dot[data-id="${id}"]`);
+      if (dot) dot.focus({ preventScroll: true });
+    }
+  }
+
+  function stepFocus(dir, keep) {
+    const list = focusList();
+    if (list.length < 2) return;
+    const cur = chosenFocus(list);
+    const at = Math.max(0, list.indexOf(cur));
+    const next = list[(at + (dir > 0 ? 1 : -1) + list.length) % list.length];
+    setFocusPick(next.id, { dir: dir > 0 ? 'next' : 'prev', keep, step: dir });
+  }
+
+  function focusCard(h, list) {
     const s = streak(h);
     const mins = habitMins(h);
     const wk = weekDone(h);
     const recover = missedYesterday(h);
-    return `<section class="focus-card">
+    const many = list.length > 1;
+    const at = Math.max(0, list.findIndex(x => x.id === h.id));
+    const nav = many ? `
+      <div class="focus-nav">
+        <button class="focus-step" data-act="focus-step" data-step="-1" aria-label="Satu hal sebelumnya">
+          <svg class="ico sm"><use href="#i-chevron-left"></use></svg>
+        </button>
+        <div class="focus-dots" role="group" aria-label="Pilih satu hal">
+          ${list.map(x => `<button class="focus-dot" data-act="focus-pick" data-id="${x.id}" aria-label="Pilih ${esc(x.title)}" aria-current="${x.id === h.id ? 'true' : 'false'}"><span></span></button>`).join('')}
+        </div>
+        <button class="focus-step" data-act="focus-step" data-step="1" aria-label="Satu hal berikutnya">
+          <svg class="ico sm"><use href="#i-arrow-right"></use></svg>
+        </button>
+      </div>
+      <p class="focus-hint">Geser kartu atau ketuk titik buat pilih yang lain.</p>` : '';
+    return `<section class="focus-card"${focusMove ? ` data-move="${focusMove}"` : ''} aria-label="Satu hal dulu: ${esc(h.title)}">
       <div class="focus-top">
         <p class="eyebrow" style="margin:0">Satu hal dulu</p>
-        <span class="mono small muted">${s.n ? s.n + ' hari' : wk + '/7 hari'}</span>
+        <span class="mono small muted">${many ? `${at + 1}/${list.length} · ` : ''}${s.n ? s.n + ' hari' : wk + '/7 hari'}</span>
       </div>
       <h3>${esc(h.title)}</h3>
       <p${recover ? ' class="recover"' : ''}>${recover ? 'Kemarin terlewat. Hari ini mulai lagi — satu centang cukup.' : 'Cuma ini. Sisanya nanti, kalau sempat.'}</p>
@@ -362,6 +419,7 @@
           <svg class="ico sm"><use href="#i-timer"></use></svg>Coba ${mins} menit
         </button>` : ''}
       </div>
+      ${nav}
     </section>`;
   }
 
@@ -371,7 +429,7 @@
     const habits = state.habits;
     const total = habits.length;
     const done = habits.filter(h => h.log && h.log[tk]).length;
-    const focus = habits.find(h => !(h.log && h.log[tk]));
+    const focus = chosenFocus(focusList());
     const yk = dateKey(addDays(now, -1));
     const existed = habits.filter(h => (h.createdAt || '') <= yk);
     const missed = existed.length > 0 && existed.every(h => !(h.log && h.log[yk]));
@@ -386,7 +444,7 @@
                <svg class="ico sm"><use href="#i-plus"></use></svg>Bikin satu
              </button></div>
            </div>`
-        : focus ? focusCard(focus)
+        : focus ? focusCard(focus, focusList())
         : `<section class="done-card${justDone ? ' fresh' : ''}">
              <div class="big-check"><svg class="ico"><use href="#i-check"></use></svg></div>
              <h2 class="block-title" style="margin:0 0 4px">Hari ini beres.</h2>
@@ -732,7 +790,7 @@
     const tk = dateKey(now);
     const total = state.habits.length;
     const done = state.habits.filter(h => h.log && h.log[tk]).length;
-    const focus = state.habits.find(h => !(h.log && h.log[tk]));
+    const focus = chosenFocus(focusList());
     const m = moneyStats();
     const s = focus ? streak(focus) : { n: 0 };
     const mins = focus ? habitMins(focus) : 0;
@@ -1180,8 +1238,12 @@
     h.log = h.log || {};
     const wasOn = !!h.log[tk];
     const recover = !wasOn && missedYesterday(h);
-    if (wasOn) { delete h.log[tk]; justDone = null; }
-    else { h.log[tk] = true; justDone = id; }
+    if (wasOn) { delete h.log[tk]; justDone = null; state.focusPick = { day: tk, id: h.id }; }
+    else {
+      h.log[tk] = true;
+      justDone = id;
+      if (state.focusPick && state.focusPick.id === id) state.focusPick = null;
+    }
     save();
     const done = state.habits.filter(x => x.log && x.log[tk]).length;
     const allDone = state.habits.length > 0 && done === state.habits.length;
@@ -1287,6 +1349,8 @@
         break;
       }
       case 'toggle-habit': toggleHabit(id); break;
+      case 'focus-step': stepFocus(Number(el.dataset.step) || 1, 'step'); break;
+      case 'focus-pick': setFocusPick(id, { keep: 'dot' }); break;
       case 'open-timer': {
         const m = Number(el.dataset.mins);
         if (m) openTimer(el.dataset.title || '', m);
@@ -1454,6 +1518,26 @@
       default: break;
     }
   });
+
+  let focusSwipe = null;
+
+  document.addEventListener('pointerdown', ev => {
+    const card = ev.target.closest && ev.target.closest('.focus-card');
+    if (!card || (ev.target.closest && ev.target.closest('button, a, input, select, textarea'))) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    focusSwipe = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  }, { passive: true });
+
+  document.addEventListener('pointerup', ev => {
+    if (!focusSwipe || ev.pointerId !== focusSwipe.id) return;
+    const dx = ev.clientX - focusSwipe.x;
+    const dy = ev.clientY - focusSwipe.y;
+    focusSwipe = null;
+    if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+    stepFocus(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  document.addEventListener('pointercancel', () => { focusSwipe = null; }, { passive: true });
 
   document.addEventListener('input', ev => {
     if (ev.target.id !== 'habit-name') return;

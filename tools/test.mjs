@@ -77,6 +77,26 @@ const headContrast = await js(`(()=>{const el=document.querySelector('.datestamp
 check('kontras teks header >= 4.5', headContrast >= 4.5, Number(headContrast).toFixed(2));
 check('baris kebiasaan tanpa tombol sampah', await js(`!document.querySelector('.habit-del') && !!document.querySelector('.habit-edit')`));
 
+// "Satu hal dulu" can be swiped / switched, so a habit's own timer is reachable
+const focusNav = await js(`(()=>{const t=document.querySelector('.focus-card h3')?.textContent||'';return {title:t,dots:document.querySelectorAll('.focus-dot').length,steps:document.querySelectorAll('.focus-step').length,count:document.querySelector('.focus-top .mono')?.textContent||''}})()`);
+check('satu hal bisa dipilih', focusNav.dots === 3 && focusNav.steps === 2 && /1\/3/.test(focusNav.count), JSON.stringify(focusNav));
+
+await js(`document.querySelectorAll('.focus-dot')[1].click()`);
+await wait(350);
+const pickedFocus = await js(`(()=>{const b=document.querySelector('.focus-card [data-act="open-timer"]');return {title:document.querySelector('.focus-card h3')?.textContent||'',timer:b?b.dataset.mins:null,count:document.querySelector('.focus-top .mono')?.textContent||''}})()`);
+check('pilih kebiasaan kedua lewat titik', pickedFocus.title === 'Gerak 5 menit' && pickedFocus.timer === '5' && /2\/3/.test(pickedFocus.count), JSON.stringify(pickedFocus));
+s = await state();
+check('pilihan satu hal tersimpan', !!s.focusPick?.id && s.focusPick.id === await js(`document.querySelector('.focus-dot[aria-current="true"]')?.dataset.id`), JSON.stringify(s.focusPick));
+
+await js(`(()=>{const card=document.querySelector('.focus-card');const r=card.getBoundingClientRect();const y=r.top+24;card.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r.left+r.width-24,clientY:y,pointerId:7,pointerType:'touch'}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:r.left+24,clientY:y,pointerId:7,pointerType:'touch'}));})()`);
+await wait(350);
+const swiped = await js(`(()=>{const b=document.querySelector('.focus-card [data-act="open-timer"]');return {title:document.querySelector('.focus-card h3')?.textContent||'',timer:b?b.dataset.mins:null}})()`);
+check('geser ke kebiasaan berikutnya', swiped.title === 'Tidur sebelum 23.00' && swiped.timer === null, JSON.stringify(swiped));
+
+await js(`document.querySelectorAll('.focus-dot')[0].click()`);
+await wait(350);
+check('balik ke kebiasaan pertama', await js(`document.querySelector('.focus-card h3')?.textContent === 'Minum air' && !document.querySelector('.focus-card [data-act="open-timer"]')`));
+
 await js(`document.querySelector('[data-tab="money"]').click()`);
 await wait(300);
 check('uang aman tampil', /Rp\s?[\d.]+/.test(await js(`document.querySelector('.receipt-total').textContent`)));
