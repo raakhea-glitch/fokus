@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.8';
+  const VERSION = '1.1.9';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -1736,9 +1736,10 @@
 
   /* ---------------- reminders, install, boot ---------------- */
 
-  function maybeRemind() {
+  let remindBusy = false;
+  async function maybeRemind() {
     const r = state.reminder;
-    if (!r.on || !state.onboarded) return;
+    if (!r.on || !state.onboarded || remindBusy) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const now = new Date();
     const [hh, mm] = String(r.time || '20:00').split(':').map(Number);
@@ -1748,10 +1749,28 @@
     if (r.last === tk) return;
     const undone = state.habits.filter(h => !(h.log && h.log[tk])).length;
     if (!undone) return;
-    try {
-      new Notification('Fokus', { body: `${undone} hal kecil belum dicentang. Satu dulu, nggak usah semua.`, icon: 'icons/icon-192.png', tag: 'fokus-harian' });
-      r.last = tk; save();
-    } catch (e) { /* notification can fail silently */ }
+    remindBusy = true;
+    const payload = {
+      body: `${undone} hal kecil belum dicentang. Satu dulu, nggak usah semua.`,
+      icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'fokus-harian',
+      data: { url: './?tab=today' }
+    };
+    let shown = false;
+    // Chrome Android hanya mengizinkan notifikasi lewat service worker.
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(res => setTimeout(() => res(null), 2000))
+        ]);
+        if (reg && reg.showNotification) { await reg.showNotification('Fokus', payload); shown = true; }
+      } catch (e) { /* lanjut ke fallback */ }
+    }
+    if (!shown) {
+      try { new Notification('Fokus', payload); shown = true; } catch (e) { /* notification can fail silently */ }
+    }
+    remindBusy = false;
+    if (shown) { r.last = tk; save(); }
   }
 
   window.addEventListener('beforeinstallprompt', ev => {

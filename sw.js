@@ -1,4 +1,4 @@
-const CACHE = 'fokus-v1.1.8';
+const CACHE = 'fokus-v1.1.9';
 const ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,22 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if ('focus' in client) {
+        await client.focus();
+        if (client.navigate) { try { await client.navigate(url); } catch (e) { /* fokus saja cukup */ } }
+        return;
+      }
+    }
+    await self.clients.openWindow(url);
+  })());
 });
 
 self.addEventListener('activate', event => {

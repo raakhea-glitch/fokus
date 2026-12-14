@@ -196,19 +196,19 @@ h2.block-title{
 .focus-card.dragging{transition:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
 .focus-nav{display:flex;align-items:center;gap:6px;margin-top:14px;position:relative}
 .focus-step{
-  width:38px;height:38px;min-height:38px;padding:0;flex:0 0 auto;
+  width:44px;height:44px;min-height:44px;padding:0;flex:0 0 auto;
   display:grid;place-items:center;cursor:pointer;
   color:var(--ink-2);background:var(--paper);
   border:1px solid var(--rule);border-radius:999px;
 }
 .focus-step:hover{border-color:var(--rule-strong);color:var(--ink)}
 .focus-dots{
-  display:flex;flex:1 1 auto;align-items:center;justify-content:center;
+  display:flex;flex:1 1 auto;align-items:center;justify-content:safe center;
   min-width:0;overflow-x:auto;scrollbar-width:none;
 }
 .focus-dots::-webkit-scrollbar{display:none}
 .focus-dot{
-  width:24px;height:38px;padding:0;border:0;background:none;flex:0 0 auto;
+  width:44px;height:44px;padding:0;border:0;background:none;flex:0 0 auto;
   display:grid;place-items:center;cursor:pointer;
 }
 .focus-dot span{
@@ -246,7 +246,7 @@ h2.block-title{
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule-strong)}
 .btn.ghost:hover{background:var(--accent-soft);border-color:var(--ink-3)}
 .btn.danger{background:transparent;color:var(--accent);border-color:var(--accent)}
-.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:9px}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px;border-radius:9px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-row{display:flex;gap:10px}
@@ -255,14 +255,14 @@ h2.block-title{
 .quick-label{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
 .text-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-height:38px;padding:0 12px;
+  min-height:44px;padding:0 12px;
   background:var(--paper-2);border:1px solid var(--rule-strong);border-radius:999px;
   color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.005em;
   cursor:pointer;transition:background .15s,border-color .15s,color .15s;
 }
 .text-btn:hover{background:var(--accent-soft);border-color:var(--ink-3);color:var(--ink)}
 .head-actions{display:flex;align-items:center;gap:8px}
-.head-actions .text-btn{padding:0 12px;min-height:40px}
+.head-actions .text-btn{padding:0 12px;min-height:44px}
 
 /* ---------- week strip ---------- */
 
@@ -458,7 +458,7 @@ h2.block-title{
   border-bottom:1px solid var(--rule);font-size:14.5px;
 }
 .tx-row{
-  display:flex;align-items:baseline;gap:10px;width:100%;
+  display:flex;align-items:baseline;gap:10px;width:100%;min-height:44px;
   padding:11px 6px;margin:0 -6px;border:0;border-radius:8px;background:none;
   color:inherit;font:inherit;text-align:left;cursor:pointer;
   transition:background .15s;
@@ -581,12 +581,13 @@ h2.block-title{
 .seg{display:inline-flex;border:1.5px solid var(--rule-strong);border-radius:9px;overflow:hidden;flex:none}
 .seg button{
   border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;
-  padding:8px 11px;cursor:pointer;min-height:38px;
+  padding:8px 11px;cursor:pointer;min-height:44px;
 }
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.switch{position:relative;width:52px;height:30px;flex:none;border-radius:999px;border:1.5px solid var(--rule-strong);background:transparent;cursor:pointer;transition:background .18s,border-color .18s}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink-3);transition:transform .18s,background .18s}
-.switch[aria-checked="true"]{background:var(--ink);border-color:var(--ink)}
+.switch{position:relative;width:52px;height:44px;padding:0;flex:none;border:0;background:transparent;cursor:pointer}
+.switch::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;height:30px;border-radius:999px;border:1.5px solid var(--rule-strong);background:transparent;transition:background .18s,border-color .18s}
+.switch::after{content:"";position:absolute;top:12px;left:5px;width:20px;height:20px;border-radius:50%;background:var(--ink-3);transition:transform .18s,background .18s}
+.switch[aria-checked="true"]::before{background:var(--ink);border-color:var(--ink)}
 .switch[aria-checked="true"]::after{transform:translateX(22px);background:var(--paper)}
 
 /* ---------- chips ---------- */
@@ -594,7 +595,7 @@ h2.block-title{
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{
   display:inline-flex;align-items:center;gap:7px;
-  min-height:42px;padding:0 14px;border-radius:999px;
+  min-height:44px;padding:0 14px;border-radius:999px;
   border:1.5px solid var(--rule-strong);background:transparent;color:var(--ink);
   font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s;
 }
@@ -602,7 +603,7 @@ h2.block-title{
 .chip:active{transform:scale(.97)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .chip .ico{width:17px;height:17px}
-.chip.quick{min-height:40px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink-2);background:var(--paper-2)}
+.chip.quick{min-height:44px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink-2);background:var(--paper-2)}
 .chip.quick:hover{color:var(--ink);border-color:var(--ink-3)}
 .chip.quick:active{transform:scale(.97)}
 .mins-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -651,7 +652,7 @@ h2.block-title{
   margin:0;line-height:1.15;
 }
 .sheet .sub{font-size:13px;color:var(--ink-3);margin:4px 0 0}
-.sheet-close{width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;flex:none}
+.sheet-close{width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;flex:none}
 .sheet-close:hover{color:var(--ink);border-color:var(--rule-strong)}
 
 .amount-field{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--ink);padding:6px 0 8px;margin:4px 0 16px}
