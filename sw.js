@@ -1,4 +1,4 @@
-const CACHE = 'fokus-v1.1.9';
+const CACHE = 'fokus-v1.1.10';
 const ASSETS = [
   './',
   './index.html',
@@ -57,8 +57,10 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put('./index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))

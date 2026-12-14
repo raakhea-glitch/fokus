@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.9';
+  const VERSION = '1.1.10';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -62,9 +62,10 @@
     const d = defaults();
     const out = Object.assign({}, d, s || {});
     out.finance = Object.assign({}, d.finance, (s && s.finance) || {});
-    out.habits = Array.isArray(out.habits) ? out.habits : [];
-    out.finance.bills = Array.isArray(out.finance.bills) ? out.finance.bills : [];
-    out.finance.tx = Array.isArray(out.finance.tx) ? out.finance.tx : [];
+    const sane = arr => (Array.isArray(arr) ? arr : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
+    out.habits = sane(out.habits);
+    out.finance.bills = sane(out.finance.bills);
+    out.finance.tx = sane(out.finance.tx);
     out.reminder = Object.assign({}, d.reminder, (s && s.reminder) || {});
     out.theme = ['auto', 'light', 'dark'].includes(out.theme) ? out.theme : 'auto';
     return out;
@@ -904,7 +905,8 @@
     sheetEl.innerHTML = '';
     document.body.style.overflow = '';
     sheetLocked = false;
-    if (activeTimer) { clearInterval(activeTimer.int); activeTimer = null; }
+    // Timer tidak dimatikan di sini: sheet bisa ditutup, hitungan tetap jalan.
+    // Berhenti hanya lewat "Udah, cukup" (timer-done) atau timer baru.
     if (lastFocus && document.contains(lastFocus)) {
       try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
     }
@@ -1091,7 +1093,7 @@
     const day = new Date(t.date + 'T00:00:00');
     openSheet(`
       ${sheetHead(out ? 'Ubah pengeluaran' : 'Ubah uang masuk', `${shortDate(isNaN(day) ? new Date() : day)}${t.time ? ' · ' + t.time : ''}`)}
-      <form data-form="tx">
+      <form data-form="tx" novalidate>
         <input type="hidden" name="id" value="${t.id}">
         <div class="amount-field">
           <span class="cur">Rp</span>
@@ -1131,6 +1133,10 @@
 
   /* ---------------- sheets: timer ---------------- */
 
+  function stopTimer() {
+    if (activeTimer) { clearInterval(activeTimer.int); activeTimer = null; }
+  }
+
   function runCountdown(seconds) {
     if (!activeTimer) return;
     activeTimer.left = seconds;
@@ -1164,16 +1170,27 @@
     const n = clampMins(mins);
     const total = n * 60;
     const head = n === 2 ? 'Dua menit aja' : `${n} menit aja`;
+    // Sheet sempat ditutup? Lanjutkan hitungan yang sama, jangan mulai ulang.
+    const resume = !!(activeTimer && activeTimer.title === (title || '') && activeTimer.mins === n);
+    if (!resume) {
+      stopTimer();
+      activeTimer = { title: title || '', left: total, total, mins: n, running: true, int: 0 };
+    }
+    const left = activeTimer.left;
+    const toggleLabel = left <= 0 ? `Lanjut ${n} menit` : (activeTimer.running ? 'Jeda' : 'Lanjut');
     openSheet(`
       ${sheetHead(head, title || 'Satu langkah kecil')}
-      <p class="timer-out mono" id="timer-out" style="font-family:var(--display);font-size:72px;font-weight:700;letter-spacing:-.05em;margin:6px 0 2px;font-variant-numeric:tabular-nums">${Math.floor(total / 60)}:${pad2(total % 60)}</p>
+      <p class="timer-out mono" id="timer-out" style="font-family:var(--display);font-size:72px;font-weight:700;letter-spacing:-.05em;margin:6px 0 2px;font-variant-numeric:tabular-nums">${Math.floor(left / 60)}:${pad2(left % 60)}</p>
       <p class="small muted" style="margin:0 0 18px">Nggak harus selesai. Cuma mulai.</p>
       <div class="btn-row">
-        <button class="btn ghost" data-act="timer-toggle" id="timer-toggle">Jeda</button>
+        <button class="btn ghost" data-act="timer-toggle" id="timer-toggle">${toggleLabel}</button>
         <button class="btn primary" data-act="timer-done">Udah, cukup</button>
       </div>`);
-    activeTimer = { left: total, total, mins: n, running: true, int: 0 };
-    runCountdown(total);
+    if (!resume) runCountdown(total);
+    else if (activeTimer.running) {
+      const out = $('#timer-out');
+      if (out) out.textContent = `${Math.floor(activeTimer.left / 60)}:${pad2(activeTimer.left % 60)}`;
+    }
   }
 
   /* ---------------- onboarding ---------------- */
@@ -1406,6 +1423,7 @@
       }
       case 'timer-done': {
         const mins = activeTimer ? activeTimer.mins : 2;
+        stopTimer();
         closeSheet();
         toast(mins === 2 ? 'Dua menitnya kehitung. Nggak harus sempurna.' : `${mins} menitnya kehitung. Nggak harus sempurna.`);
         break;
@@ -1503,9 +1521,20 @@
       case 'unpay-bill': {
         const b = state.finance.bills.find(x => x.id === id);
         if (!b) break;
-        delete b.paidMonth;
-        save(); render();
-        toast('Ditandai belum dibayar. Catatan pengeluarannya tetap ada.');
+        const linked = state.finance.tx.filter(t => t.type === 'out' && (t.billId === b.id || (t.billId == null && t.cat === 'Tagihan' && t.note === b.label && b.paidMonth && String(t.date).startsWith(b.paidMonth))));
+        const total = linked.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const body = linked.length
+          ? `"${b.label}" akan ditandai belum dibayar lagi. Catatan pembayaran ${money(total)} dihapus dan saldo dikembalikan.`
+          : `"${b.label}" akan ditandai belum dibayar lagi.`;
+        confirmSheet('Batalkan pembayaran?', body, 'Ya, batalkan', () => {
+          if (linked.length) {
+            state.finance.tx = state.finance.tx.filter(t => !linked.includes(t));
+            state.finance.balance = (Number(state.finance.balance) || 0) + total;
+          }
+          delete b.paidMonth;
+          save(); render();
+          toast(linked.length ? `Pembayaran dibatalkan. ${money(total)} kembali ke saldo.` : 'Ditandai belum dibayar.');
+        });
         break;
       }
       case 'toggle-reminder': {
@@ -1663,6 +1692,7 @@
       if (!amount) { form.elements.amount.focus(); return; }
       const old = Number(tx.amount) || 0;
       const picked = form.elements.date.value;
+      if (picked && picked > dateKey()) { toast('Tanggalnya belum boleh lewat hari ini.'); form.elements.date.focus(); return; }
       tx.amount = amount;
       tx.cat = tx.type === 'out' ? (form.elements.cat.value || tx.cat) : 'Masuk';
       tx.note = form.elements.note.value.trim();
