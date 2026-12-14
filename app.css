@@ -18,6 +18,7 @@
   --rule:#d3d5c7;
   --rule-strong:#b5b7a6;
   --accent:#c9350f;
+  --accent-deep:#aa2c0b;
   --accent-ink:#fff8f3;
   --accent-soft:rgba(201,53,15,.08);
   --shadow:0 2px 3px rgba(23,23,15,.06),0 18px 40px -28px rgba(23,23,15,.45);
@@ -36,6 +37,7 @@ html[data-theme="dark"]{
   --rule:#2f3125;
   --rule-strong:#4a4c3b;
   --accent:#ff6b3d;
+  --accent-deep:#ff6b3d;
   --accent-ink:#1c0c05;
   --accent-soft:rgba(255,107,61,.12);
   --shadow:0 2px 3px rgba(0,0,0,.4),0 24px 60px -30px rgba(0,0,0,.9);
@@ -51,6 +53,7 @@ html[data-theme="dark"]{
     --rule:#2f3125;
     --rule-strong:#4a4c3b;
     --accent:#ff6b3d;
+    --accent-deep:#ff6b3d;
     --accent-ink:#1c0c05;
     --accent-soft:rgba(255,107,61,.12);
     --shadow:0 2px 3px rgba(0,0,0,.4),0 24px 60px -30px rgba(0,0,0,.9);
@@ -245,7 +248,7 @@ h2.block-title{
 .btn.primary:hover{filter:brightness(1.06)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule-strong)}
 .btn.ghost:hover{background:var(--accent-soft);border-color:var(--ink-3)}
-.btn.danger{background:transparent;color:var(--accent);border-color:var(--accent)}
+.btn.danger{background:transparent;color:var(--accent-deep);border-color:var(--accent-deep)}
 .btn.sm{min-height:44px;padding:0 14px;font-size:14px;border-radius:9px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}

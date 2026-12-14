@@ -5,7 +5,7 @@
   'use strict';
 
   const LS_KEY = 'fokus.v1';
-  const VERSION = '1.1.10';
+  const VERSION = '1.1.11';
   const $ = (s, r = document) => r.querySelector(s);
 
   const ICONS = ['drop', 'bolt', 'moon', 'book', 'pill', 'sparkle'];
@@ -1018,7 +1018,7 @@
       <form data-form="expense">
         <div class="amount-field">
           <span class="cur">Rp</span>
-          <input id="exp-amount" name="amount" inputmode="numeric" placeholder="0" autocomplete="off" autofocus required>
+          <input id="exp-amount" name="amount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Nominal" autofocus required>
         </div>
         <input type="hidden" name="cat" value="${esc(picked)}">
         <p class="label">Buat apa</p>
@@ -1042,7 +1042,7 @@
       <form data-form="income">
         <div class="amount-field">
           <span class="cur">Rp</span>
-          <input id="inc-amount" name="amount" inputmode="numeric" placeholder="0" autocomplete="off" autofocus required>
+          <input id="inc-amount" name="amount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Nominal" autofocus required>
         </div>
         <div class="field">
           <label for="inc-note">Dari mana (opsional)</label>
@@ -1097,7 +1097,7 @@
         <input type="hidden" name="id" value="${t.id}">
         <div class="amount-field">
           <span class="cur">Rp</span>
-          <input id="tx-amount" name="amount" inputmode="numeric" value="${Number(t.amount) || 0}" autocomplete="off" autofocus required>
+          <input id="tx-amount" name="amount" inputmode="numeric" value="${Number(t.amount) || 0}" autocomplete="off" aria-label="Nominal" autofocus required>
         </div>
         ${out
           ? `<input type="hidden" name="cat" value="${esc(t.cat)}">
